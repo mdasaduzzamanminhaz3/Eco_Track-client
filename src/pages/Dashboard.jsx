@@ -15,6 +15,7 @@ import { BottomBar, Sidebar } from "./dashboard/Sidebar";
 import { initialsOf } from "../components/ui/user-utils";
 import { AppSkeleton } from "../components/ui/Skeleton";
 import authApiClient from "../services/auth-api-client";
+import { useChatContext } from "../hooks/useChatContext";
 import { asList } from "../services/api-utils";
 import { Profile } from "./dashboard/Profile";
 import { RecyclerHistory } from "./dashboard/RecyclerHistory";
@@ -55,6 +56,7 @@ export default function Dashboard({ initialPage = null }) {
   };
   const [mobileOpen, setMobileOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  const { totalUnread: chatUnread } = useChatContext();
 
   useEffect(() => {
     if (!user) return undefined;
@@ -117,6 +119,7 @@ export default function Dashboard({ initialPage = null }) {
   return (
     <div className="min-h-screen overflow-x-clip bg-canvas text-ink">
       <Sidebar
+        chatUnread={chatUnread}
         page={effectivePage}
         setPage={setPage}
         user={user}
@@ -220,6 +223,7 @@ export default function Dashboard({ initialPage = null }) {
         setPage={setPage}
         user={user}
         unreadCount={unreadCount}
+        chatUnread={chatUnread}
         onMore={() => setMobileOpen(true)}
       />
     </div>

@@ -48,7 +48,7 @@ const RECYCLER_SECTIONS = [
   },
 ];
 
-function RailContent({ page, setPage, user, onLogout, onNavigate }) {
+function RailContent({ page, setPage, user, onLogout, onNavigate, chatUnread = 0 }) {
   const { dark, toggleTheme } = useTheme();
   const sections = user?.role?.toLowerCase() === "recycler" ? RECYCLER_SECTIONS : USER_SECTIONS;
   const go = (key) => {
@@ -94,6 +94,11 @@ function RailContent({ page, setPage, user, onLogout, onNavigate }) {
                       )}
                       <Ic n={item.ic} s={17} />
                       {item.l}
+                      {item.k === "chat" && chatUnread > 0 && (
+                        <span className="num ml-auto flex h-5 min-w-5 items-center justify-center rounded-[4px] bg-accent px-1 text-[11px] font-semibold text-white">
+                          {chatUnread > 9 ? "9+" : chatUnread}
+                        </span>
+                      )}
                     </button>
                   </li>
                 );
@@ -140,7 +145,7 @@ function RailContent({ page, setPage, user, onLogout, onNavigate }) {
   );
 }
 
-export function Sidebar({ page, setPage, user, onLogout, mobileOpen, onCloseMobile }) {
+export function Sidebar({ page, setPage, user, onLogout, mobileOpen, onCloseMobile, chatUnread = 0 }) {
   // Drawer: Escape closes, page behind it does not scroll.
   useEffect(() => {
     if (!mobileOpen) return undefined;
@@ -157,7 +162,7 @@ export function Sidebar({ page, setPage, user, onLogout, mobileOpen, onCloseMobi
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 lg:block">
-        <RailContent page={page} setPage={setPage} user={user} onLogout={onLogout} />
+        <RailContent page={page} setPage={setPage} user={user} onLogout={onLogout} chatUnread={chatUnread} />
       </aside>
 
       <AnimatePresence>
@@ -193,6 +198,7 @@ export function Sidebar({ page, setPage, user, onLogout, mobileOpen, onCloseMobi
               </button>
               <div className="min-h-0 flex-1 pb-[env(safe-area-inset-bottom)]">
                 <RailContent
+                  chatUnread={chatUnread}
                   page={page}
                   setPage={setPage}
                   user={user}
@@ -212,13 +218,13 @@ export function Sidebar({ page, setPage, user, onLogout, mobileOpen, onCloseMobi
    thumb tabs, raised orange Pickup in the centre for households,
    "More" opens the sheet with every page. Tablet keeps it too
    (dashboard rail only appears at lg). */
-export function BottomBar({ page, setPage, user, unreadCount = 0, onMore }) {
+export function BottomBar({ page, setPage, user, unreadCount = 0, chatUnread = 0, onMore }) {
   const isRecycler = user?.role?.toLowerCase() === "recycler";
   const tabs = isRecycler
     ? [
         { k: "recycler-overview", ic: "grid", l: "Jobs" },
         { k: "recycler-history", ic: "clock", l: "History" },
-        { k: "chat", ic: "chat", l: "Chat" },
+        { k: "chat", ic: "chat", l: "Chat", badge: chatUnread },
         { k: "notifications", ic: "bell", l: "Alerts", badge: unreadCount },
         { k: "more", ic: "menu", l: "More" },
       ]
@@ -226,7 +232,7 @@ export function BottomBar({ page, setPage, user, unreadCount = 0, onMore }) {
         { k: "overview", ic: "grid", l: "Home" },
         { k: "leaderboard", ic: "trophy", l: "Board" },
         { k: "pickup", ic: "plus", l: "Pickup", center: true },
-        { k: "chat", ic: "chat", l: "Chat" },
+        { k: "chat", ic: "chat", l: "Chat", badge: chatUnread },
         { k: "more", ic: "menu", l: "More" },
       ];
   const tabKeys = tabs.map((t) => t.k);

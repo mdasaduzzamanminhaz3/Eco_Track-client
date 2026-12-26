@@ -7,6 +7,7 @@ import { ThemeToggle } from "../components/ui/ThemeToggle";
 import { CategoryIcon, HeroBackdrop, RouteDiagram } from "../components/ui/Visuals";
 import { SkeletonBlock, SkeletonRegion, SkeletonStats } from "../components/ui/Skeleton";
 import { useAuthContext } from "../hooks/useAuthContext";
+import { useChatContext } from "../hooks/useChatContext";
 import apiClient from "../services/api-client";
 import { asList, dedupeCategories } from "../services/api-utils";
 import { Footer } from "./Landing/Footer";
@@ -97,6 +98,7 @@ function FaqItem({ q, a, open, onToggle }) {
    user's name + email on top, then Dashboard / About us / Log out.
    Closes on outside click, Escape and route change. */
 function ProfileMenu({ user, onLogout }) {
+  const { totalUnread: chatUnread } = useChatContext();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
 
@@ -127,8 +129,13 @@ function ProfileMenu({ user, onLogout }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label="Your account menu"
-        className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md border border-line bg-surface py-1 pr-2.5 pl-1 transition-colors hover:border-ink/40"
+        className="relative flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md border border-line bg-surface py-1 pr-2.5 pl-1 transition-colors hover:border-ink/40"
       >
+        {chatUnread > 0 && (
+          <span className="num absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-[4px] bg-accent px-1 text-[11px] font-semibold text-white">
+            {chatUnread > 9 ? "9+" : chatUnread}
+          </span>
+        )}
         <span
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] bg-primary font-display text-[12px] font-extrabold text-on-primary"
           aria-hidden="true"
@@ -165,6 +172,14 @@ function ProfileMenu({ user, onLogout }) {
             <div className="py-1.5">
               <Link to="/dashboard" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
                 <Ic n="grid" s={16} /> Dashboard
+              </Link>
+              <Link to="/dashboard?page=chat" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
+                <Ic n="chat" s={16} /> Messages
+                {chatUnread > 0 && (
+                  <span className="num ml-auto flex h-5 min-w-5 items-center justify-center rounded-[4px] bg-accent px-1 text-[11px] font-semibold text-white">
+                    {chatUnread > 9 ? "9+" : chatUnread}
+                  </span>
+                )}
               </Link>
               <a href="#about" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
                 <Ic n="leaf" s={16} /> About us
