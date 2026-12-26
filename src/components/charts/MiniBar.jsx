@@ -1,3 +1,3 @@
-// Removed during the UI redesign: this was unused dead code.
-// Kept as an empty module so old imports fail loudly instead of silently.
+// Removed in v2 redesign (unused). Kept as an empty module because the
+// push connector cannot delete files; safe to delete from the repo.
 export {};
