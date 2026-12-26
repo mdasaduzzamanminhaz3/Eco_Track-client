@@ -16,7 +16,8 @@ const TYPE_ICONS = {
 
 function formatTime(notification) {
   if (notification.time) return notification.time;
-  const raw = notification.created_at;
+  // Coalesced chat notifications bump updated_at on each new message.
+  const raw = notification.updated_at || notification.created_at;
   if (!raw) return "";
   const date = new Date(raw);
   const diffMinutes = Math.floor((Date.now() - date) / 60000);
@@ -168,14 +169,24 @@ export function Notifs({ setPage }) {
                   openNotification(n);
                 }
               }}
-              aria-label={`${n.title}. ${n.is_read ? "" : "Unread. "}Activate to open.`}
+              aria-label={`${n.title}.${n.count > 1 ? ` ${n.count} messages.` : ""} ${n.is_read ? "" : "Unread. "}Activate to open.`}
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-line bg-canvas text-primary">
                 <Ic n={TYPE_ICONS[n.notification_type] || "bell"} s={18} />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-3">
-                  <p className="text-sm font-semibold break-words text-ink">{n.title}</p>
+                  <p className="flex min-w-0 flex-wrap items-center gap-2 text-sm font-semibold break-words text-ink">
+                    {n.title}
+                    {n.count > 1 && (
+                      <span
+                        className="num inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-white"
+                        aria-label={`${n.count} messages`}
+                      >
+                        {n.count > 99 ? "99+" : n.count}
+                      </span>
+                    )}
+                  </p>
                   <span className="flex shrink-0 items-center gap-2">
                     <span className="num text-[11px] whitespace-nowrap text-muted">{formatTime(n)}</span>
                     {!n.is_read && (
