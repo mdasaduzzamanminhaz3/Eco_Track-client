@@ -1,112 +1,164 @@
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import useAuth from "../hooks/useAuth"; // আপনার Auth হুক
-
-// সাধারণ ইউজারের সাব-পেজসমূহ
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Navigate, useNavigate } from "react-router-dom";
+import { useAuthContext } from "../hooks/useAuthContext";
+import { useTheme } from "../hooks/useTheme";
+import { Ic } from "../components/ui/Icons";
+import { Logo } from "../components/ui/Logo";
+import { ThemeToggle } from "../components/ui/ThemeToggle";
 import { Overview } from "./dashboard/Overview";
 import { Pickup } from "./dashboard/Pickup";
 import { MapView } from "./dashboard/MapView";
 import { Leaderboard } from "./dashboard/Leaderboard";
-
-// সাধারণ কমন পেজসমূহ
 import { Chat } from "./dashboard/Chat";
 import { Notifs } from "./dashboard/Notifs";
 import { Sidebar } from "./dashboard/Sidebar";
 import { Profile } from "./dashboard/Profile";
-
-// রিসাইক্লারের নতুন দুটি স্পেশাল পেজ
 import { RecyclerHistory } from "./dashboard/RecyclerHistory";
 import RecyclerOverview from "./dashboard/RecyclerOverview";
-import { useNavigate } from "react-router-dom";
 
-export default function Dashboard() {
-  const { user, logoutUser, authLoading } = useAuth(); // 🎯 আপনার হুকে যদি authLoading বা কোনো লোডিং স্টেট থাকে তা নিন
-  const [page, setPage] = useState("overview");
-  const [dark, setDark] = useState(true);
+const PAGE_TITLES = {
+  overview: "Overview",
+  pickup: "New pickup",
+  map: "Map",
+  leaderboard: "Leaderboard",
+  chat: "Chat",
+  notifications: "Notifications",
+  profile: "Profile",
+  "recycler-overview": "Collection jobs",
+  "recycler-history": "History",
+};
+
+const USER_ONLY_PAGES = ["overview", "pickup", "map", "leaderboard"];
+const RECYCLER_ONLY_PAGES = ["recycler-overview", "recycler-history"];
+
+export default function Dashboard({ initialPage = null }) {
+  const { user, logoutUser, loading } = useAuthContext();
+  const { dark } = useTheme();
   const navigate = useNavigate();
-  const E = "#10B981";
-  const LIME = "#84CC16";
+  const [page, setPage] = useState(initialPage);
+  const [mobileOpen, setMobileOpen] = useState(false);
 
-  // 🎯 আসল ফিক্স: ইউজার অবজেক্ট চেঞ্জ হওয়া মাত্রই রোল চেক করে সঠিক পেজ পুশ করা
+  const isRecycler = user?.role?.toLowerCase() === "recycler";
+
+  // Pick the role's home page once the user profile has loaded,
+  // unless a deep link (e.g. /profile) asked for a specific page.
   useEffect(() => {
-    if (user && user.role) {
-      // .toLowerCase() করে চেক করছি যাতে Django থেকে ক্যাপিটাল লেটারে এলেও কোনো বাগ না হয়
-      if (user.role.toLowerCase() === "recycler") {
-        setPage("recycler-overview");
-      } else {
-        setPage("overview");
-      }
+    if (user && !page) {
+      setPage(isRecycler ? "recycler-overview" : "overview");
     }
-  }, [user]); // ইউজার ডাটা লোড হওয়ামাত্র এই ইফেক্ট ফায়ার হবে
+  }, [user, page, isRecycler]);
 
-  // যদি আপনার Auth হুক থেকে ডাটা আসতে দেরি হয়, তবে সেটার জন্য একটা সেফটি গার্ড
-  if (authLoading) {
-    return <div style={{ color: "#fff", background: "#0b1a0e", minHeight: "100vh", display: "flex", alignItems: "center", justifyContent: "center" }}>Loading EcoTrack...</div>;
-  }
+  // Keep the active page valid for the role (deep links included).
+  const effectivePage =
+    !page ||
+    (isRecycler && USER_ONLY_PAGES.includes(page)) ||
+    (!isRecycler && RECYCLER_ONLY_PAGES.includes(page))
+      ? isRecycler
+        ? "recycler-overview"
+        : "overview"
+      : page;
 
-  // গ্লোবাল ডাইনামিক থিম কনফিগারেশন
-  const theme = {
-    bg: dark ? "#0b1a0e" : "#f0fdf4",
-    sidebar: dark ? "#0e1f12" : "#fff",
-    sidebarBorder: dark ? "#1a2e1d" : "#e5e7eb",
-    card: dark ? "#132016" : "#fff",
-    border: dark ? "#1e3322" : "#e5e7eb",
-    txt: dark ? "#f0fdf4" : "#0f1e12",
-    muted: dark ? "rgba(240,253,244,0.42)" : "#6b7280",
-    hover: dark ? "rgba(16,185,129,0.08)" : "#f0fdf4",
-    active: dark ? "rgba(16,185,129,0.12)" : "#d1fae5",
+  const handleLogout = () => {
+    logoutUser();
+    navigate("/login", { replace: true });
   };
 
-  // 🎯 সেফটি ফিক্স: ইউজার অবজেক্ট যদি কোনো কারণে এখনো না পায়, ব্ল্যাঙ্ক স্ক্রিন বা লোডিং দেখাবে
-  if (!user) {
-    return navigate("/")
+  if (loading) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4">
+        <Logo />
+        <span
+          className="mt-6 h-10 w-10 animate-spin rounded-full border-[3px] border-accent-soft border-t-primary"
+          aria-hidden="true"
+        />
+        <p className="mt-4 text-sm font-medium text-muted" role="status">
+          Loading EcoTrack…
+        </p>
+      </div>
+    );
   }
 
-  // বর্তমান অ্যাক্টিভ রোল ট্র্যাকিং (কন্ডিশন সহজ করার জন্য)
-  const isRecycler = user.role.toLowerCase() === "recycler";
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // Compatibility shim while inner pages migrate to Tailwind classes.
+  const theme = {
+    bg: dark ? "#0a1710" : "#f7fbf8",
+    sidebar: dark ? "#0f2016" : "#ffffff",
+    sidebarBorder: dark ? "#21392a" : "#dce9df",
+    card: dark ? "#0f2016" : "#ffffff",
+    border: dark ? "#21392a" : "#dce9df",
+    txt: dark ? "#ecf7ef" : "#0c1f14",
+    muted: dark ? "#a3bdae" : "#4f6b5b",
+    hover: dark ? "#16291d" : "#eef6f0",
+    active: dark ? "#123526" : "#d9f5e7",
+  };
 
   return (
-    <div style={{ display: "flex", minHeight: "100vh", background: theme.bg, fontFamily: "'Inter', system-ui, sans-serif" }}>
-      
-      {/* সাইডবার কম্পোনেন্ট */}
-      <Sidebar 
-        page={page} 
-        setPage={setPage} 
-        dark={dark} 
-        setDark={setDark} 
-        user={user} 
-        onLogout={logoutUser} 
-        theme={theme}
-        E={E}
-        LIME={LIME}
+    <div className="min-h-screen bg-canvas text-ink">
+      <Sidebar
+        page={effectivePage}
+        setPage={setPage}
+        user={user}
+        onLogout={handleLogout}
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
       />
 
-      {/* Main Content Area */}
-      <div style={{ flex: 1, marginLeft: 220, overflowY: "auto" }}>
-        <AnimatePresence mode="wait">
-          <motion.div 
-            key={page} 
-            initial={{ opacity: 0, y: 12 }} 
-            animate={{ opacity: 1, y: 0 }} 
-            exit={{ opacity: 0, y: -12 }} 
-            transition={{ duration: 0.2 }}
+      <div className="lg:pl-60">
+        {/* Top bar */}
+        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface/85 px-4 backdrop-blur-md sm:px-6">
+          <button
+            type="button"
+            className="icon-btn lg:hidden"
+            aria-label="Open menu"
+            aria-expanded={mobileOpen}
+            onClick={() => setMobileOpen(true)}
           >
-            {/* ================= NORMAL USER PAGES ================= */}
-            {!isRecycler && page === "overview" && <Overview theme={theme} dark={dark} setPage={setPage} />}
-            {!isRecycler && page === "pickup" && <Pickup theme={theme} dark={dark} />}
-            {!isRecycler && page === "map" && <MapView theme={theme} dark={dark} />}
-            {!isRecycler && page === "leaderboard" && <Leaderboard theme={theme} dark={dark} user={user} />}
-            
-            {/* ================= RECYCLER SPECIAL PAGES ================= */}
-            {isRecycler && page === "recycler-overview" && <RecyclerOverview theme={theme} dark={dark} />}
-            {isRecycler && page === "recycler-history" && <RecyclerHistory theme={theme} dark={dark} />}
+            <Ic n="menu" s={18} />
+          </button>
+          <span className="lg:hidden">
+            <Logo compact />
+          </span>
+          <h1 className="text-[15px] font-bold tracking-tight sm:text-base">
+            {PAGE_TITLES[effectivePage] || "Dashboard"}
+          </h1>
+          <div className="ml-auto flex items-center gap-2">
+            <ThemeToggle />
+          </div>
+        </header>
 
-            {/* ================= COMMON PAGES ================= */}
-            {page === "chat" && <Chat theme={theme} dark={dark} />}
-            {page === "notifications" && <Notifs theme={theme} />}
-            {page === "profile" && <Profile theme={theme} dark={dark} user={user} />}
-          </motion.div>
-        </AnimatePresence>
+        <main>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={effectivePage}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+            >
+              {!isRecycler && effectivePage === "overview" && (
+                <Overview theme={theme} dark={dark} setPage={setPage} />
+              )}
+              {!isRecycler && effectivePage === "pickup" && <Pickup theme={theme} dark={dark} />}
+              {!isRecycler && effectivePage === "map" && <MapView theme={theme} dark={dark} />}
+              {!isRecycler && effectivePage === "leaderboard" && (
+                <Leaderboard theme={theme} dark={dark} user={user} />
+              )}
+              {isRecycler && effectivePage === "recycler-overview" && (
+                <RecyclerOverview theme={theme} dark={dark} />
+              )}
+              {isRecycler && effectivePage === "recycler-history" && (
+                <RecyclerHistory theme={theme} dark={dark} />
+              )}
+              {effectivePage === "chat" && <Chat theme={theme} dark={dark} />}
+              {effectivePage === "notifications" && <Notifs theme={theme} />}
+              {effectivePage === "profile" && <Profile theme={theme} dark={dark} user={user} />}
+            </motion.div>
+          </AnimatePresence>
+        </main>
       </div>
     </div>
   );

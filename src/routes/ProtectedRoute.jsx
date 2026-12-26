@@ -1,34 +1,33 @@
-import { Navigate, Outlet } from "react-router-dom"; 
+import { Navigate, Outlet } from "react-router-dom";
 import { useAuthContext } from "../hooks/useAuthContext";
+import { Logo } from "../components/ui/Logo";
 
 export default function ProtectedRoute() {
   const { authTokens, loading } = useAuthContext();
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0b0f19] flex flex-col items-center justify-center text-white font-sans">
-        <div className="relative flex items-center justify-center">
-          <div className="w-12 h-12 border-4 border-emerald-500/20 border-t-emerald-500 rounded-full animate-spin"></div>
-        </div>
-        <p className="text-gray-400 text-sm mt-4 font-medium animate-pulse">
-          Checking authentication...
+      <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4">
+        <Logo />
+        <span
+          className="mt-6 h-10 w-10 animate-spin rounded-full border-[3px] border-accent-soft border-t-primary"
+          aria-hidden="true"
+        />
+        <p className="mt-4 text-sm font-medium text-muted" role="status">
+          Checking authentication…
         </p>
       </div>
     );
   }
 
-
   let hasAccess = authTokens?.access;
-  
   if (!hasAccess) {
     const localTokens = localStorage.getItem("authTokens");
     if (localTokens) {
       try {
-        const parsed = JSON.parse(localTokens);
-        hasAccess = parsed?.access; 
-      } catch (e) {
+        hasAccess = JSON.parse(localTokens)?.access;
+      } catch {
         hasAccess = false;
-        console.log(e);
       }
     }
   }
