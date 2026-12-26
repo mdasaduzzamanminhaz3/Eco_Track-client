@@ -8,9 +8,10 @@ const COLUMNS = [
   {
     title: "Service",
     links: [
-      { name: "How it works", href: "#how" },
-      { name: "What we collect", href: "#collect" },
-      { name: "For recyclers", href: "#recyclers" },
+      { name: "How it works", to: "/#how" },
+      { name: "What we collect", to: "/#collect" },
+      { name: "For recyclers", to: "/#recyclers" },
+      { name: "About us", to: "/about" },
       { name: "Leaderboard", to: "/leaderboard" },
     ],
   },

@@ -16,6 +16,7 @@ const ResetPasswordConfirm = lazy(() =>
 const ActivationPage = lazy(() => import("../pages/ActivationPage"));
 const Dashboard = lazy(() => import("../pages/Dashboard"));
 const NotFound = lazy(() => import("../pages/NotFound"));
+const About = lazy(() => import("../pages/About").then((m) => ({ default: m.About })));
 
 function PageFallback() {
   return <AppSkeleton label="Loading page" />;
@@ -45,6 +46,7 @@ export default function AppRoutes() {
       <Routes>
         {/* Public routes */}
         <Route path="/" element={<Landing />} />
+        <Route path="/about" element={<About />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/activate/:uid/:token" element={<ActivationPage />} />

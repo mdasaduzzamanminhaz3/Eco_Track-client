@@ -20,6 +20,7 @@ const NAV_LINKS = [
   { label: "What we collect", href: "#collect" },
   { label: "Leaderboard", href: "#leaderboard" },
   { label: "For recyclers", href: "#recyclers" },
+  { label: "About us", to: "/about" },
 ];
 
 function useLandingData() {
@@ -181,9 +182,9 @@ function ProfileMenu({ user, onLogout }) {
                   </span>
                 )}
               </Link>
-              <a href="#about" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
+              <Link to="/about" role="menuitem" className={itemClass} onClick={() => setOpen(false)}>
                 <Ic n="leaf" s={16} /> About us
-              </a>
+              </Link>
             </div>
             <div className="border-t border-line py-1.5">
               <button
@@ -450,7 +451,7 @@ export function Landing() {
 
   // Highlight the nav link for the section currently on screen.
   useEffect(() => {
-    const sections = NAV_LINKS.map((l) => document.querySelector(l.href)).filter(Boolean);
+    const sections = NAV_LINKS.filter((l) => l.href).map((l) => document.querySelector(l.href)).filter(Boolean);
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -527,9 +528,9 @@ export function Landing() {
             {NAV_LINKS.map((link) => {
               const active = activeSection === link.href;
               return (
-                <a
+                <Link
                   key={link.label}
-                  href={link.href}
+                  to={link.to || link.href}
                   aria-current={active ? "true" : undefined}
                   className={`group relative py-2 transition-colors hover:text-ink ${active ? "font-semibold text-ink" : ""}`}
                 >
@@ -540,7 +541,7 @@ export function Landing() {
                       active ? "scale-x-100" : "scale-x-0"
                     }`}
                   />
-                </a>
+                </Link>
               );
             })}
           </nav>
@@ -621,8 +622,8 @@ export function Landing() {
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: 0.04 * i, duration: 0.25, ease: "easeOut" }}
                   >
-                    <a
-                      href={link.href}
+                    <Link
+                      to={link.to || link.href}
                       onClick={() => setMenuOpen(false)}
                       className="flex min-h-14 items-center gap-3 px-4 text-base font-semibold text-ink transition-colors hover:bg-soft"
                     >
@@ -630,7 +631,7 @@ export function Landing() {
                       <span className="ml-auto text-muted">
                         <Ic n="arrow" s={15} />
                       </span>
-                    </a>
+                    </Link>
                   </motion.li>
                 ))}
                 <li className="grid gap-2.5 p-4">
@@ -639,9 +640,9 @@ export function Landing() {
                       <Link to="/dashboard" className="btn-primary w-full" onClick={() => setMenuOpen(false)}>
                         Dashboard <Ic n="arrow" s={15} />
                       </Link>
-                      <a href="#about" className="btn-outline w-full" onClick={() => setMenuOpen(false)}>
+                      <Link to="/about" className="btn-outline w-full" onClick={() => setMenuOpen(false)}>
                         About us
-                      </a>
+                      </Link>
                       <button type="button" className="btn-ghost w-full" onClick={handleLogout}>
                         <Ic n="logout" s={15} /> Log out
                       </button>
@@ -1102,12 +1103,12 @@ export function Landing() {
               ["#leaderboard", "trophy", "Leaderboard"],
               ["#recyclers", "location", "For recyclers"],
               ["#faq", "chat", "Questions"],
-              ["#about", "leaf", "About us"],
+              ["/about", "leaf", "About us"],
             ].map(([hash, icon, label]) => (
               <li key={hash}>
                 <button
                   type="button"
-                  onClick={() => goSection(hash)}
+                  onClick={() => (hash.startsWith("/") ? (setSheetOpen(false), navigate(hash)) : goSection(hash))}
                   className="flex min-h-14 w-full cursor-pointer items-center gap-3 text-left text-base font-semibold text-ink transition-colors active:bg-soft"
                 >
                   <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-soft text-primary">
