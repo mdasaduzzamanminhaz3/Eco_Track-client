@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet";
 import L from "leaflet";
+import "leaflet/dist/leaflet.css";
 import { Ic } from "../../components/ui/Icons";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { useTheme } from "../../hooks/useTheme";
@@ -34,7 +35,8 @@ function ChangeView({ center, zoom }) {
   return null;
 }
 
-const DHAKA_CENTER = [23.777176, 90.399452];
+// Bangladesh-wide default view; focuses on the first hub once loaded.
+const BANGLADESH_CENTER = [23.685, 90.3563];
 
 function distanceKm(from, hub) {
   if (!from) return null;
@@ -53,8 +55,8 @@ export function MapView() {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [userLocation, setUserLocation] = useState(null);
-  const [mapCenter, setMapCenter] = useState(DHAKA_CENTER);
-  const [zoomLevel, setZoomLevel] = useState(12);
+  const [mapCenter, setMapCenter] = useState(BANGLADESH_CENTER);
+  const [zoomLevel, setZoomLevel] = useState(7);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(null);
 
@@ -106,7 +108,7 @@ export function MapView() {
 
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-7">
-      <PageHeader eyebrow="Recycling hubs" title="Hub map" subtitle="Hubs that accept sorted waste, with opening hours." />
+      <PageHeader eyebrow="Recycling hubs" title="Hubs" subtitle="Hubs that accept sorted waste, with opening hours. Coverage is growing across Bangladesh." />
 
       <div className="grid gap-4 lg:h-[520px] lg:grid-cols-[280px_minmax(0,1fr)]">
         {/* Hub list */}
@@ -150,7 +152,7 @@ export function MapView() {
                   <span className="block font-display text-[15px] font-bold text-ink">{hub.name}</span>
                   <span className="mt-1 flex items-center gap-2 text-xs text-muted">
                     <span className="inline-flex items-center gap-1">
-                      <Ic n="location" s={12} /> {hub.address || "Dhaka"}
+                      <Ic n="location" s={12} /> {hub.address || "Bangladesh"}
                       {distanceKm(userLocation, hub) !== null &&
                         ` · ${distanceKm(userLocation, hub).toFixed(1)} km`}
                     </span>

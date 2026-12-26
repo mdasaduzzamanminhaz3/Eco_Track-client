@@ -16,7 +16,7 @@ const USER_SECTIONS = [
     items: [
       { k: "overview", ic: "grid", l: "Overview" },
       { k: "pickup", ic: "plus", l: "New pickup" },
-      { k: "map", ic: "map", l: "Hub map" },
+      { k: "map", ic: "map", l: "Hubs" },
       { k: "leaderboard", ic: "trophy", l: "Leaderboard" },
     ],
   },

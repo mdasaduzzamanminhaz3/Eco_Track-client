@@ -1,30 +1,47 @@
-import { useEffect, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuthContext } from "../hooks/useAuthContext";
 import { Ic } from "../components/ui/Icons";
 import { Logo } from "../components/ui/Logo";
 import { ThemeToggle } from "../components/ui/ThemeToggle";
-import { Overview } from "./dashboard/Overview";
-import { Pickup } from "./dashboard/Pickup";
-import { MapView } from "./dashboard/MapView";
-import { Leaderboard } from "./dashboard/Leaderboard";
-import { Chat } from "./dashboard/Chat";
-import { Notifs } from "./dashboard/Notifs";
 import { BottomBar, Sidebar } from "./dashboard/Sidebar";
 import { initialsOf } from "../components/ui/user-utils";
-import { AppSkeleton } from "../components/ui/Skeleton";
+import { AppSkeleton, SkeletonRows } from "../components/ui/Skeleton";
 import authApiClient from "../services/auth-api-client";
 import { useChatContext } from "../hooks/useChatContext";
 import { asList } from "../services/api-utils";
-import { Profile } from "./dashboard/Profile";
-import { RecyclerHistory } from "./dashboard/RecyclerHistory";
-import RecyclerOverview from "./dashboard/RecyclerOverview";
+
+// Dashboard subpages load on demand: Leaflet (Hubs map) and the charts
+// (Overview / History) stay out of the shell bundle until visited.
+const Overview = lazy(() =>
+  import("./dashboard/Overview").then((m) => ({ default: m.Overview })),
+);
+const Pickup = lazy(() =>
+  import("./dashboard/Pickup").then((m) => ({ default: m.Pickup })),
+);
+const MapView = lazy(() =>
+  import("./dashboard/MapView").then((m) => ({ default: m.MapView })),
+);
+const Leaderboard = lazy(() =>
+  import("./dashboard/Leaderboard").then((m) => ({ default: m.Leaderboard })),
+);
+const Chat = lazy(() => import("./dashboard/Chat").then((m) => ({ default: m.Chat })));
+const Notifs = lazy(() =>
+  import("./dashboard/Notifs").then((m) => ({ default: m.Notifs })),
+);
+const Profile = lazy(() =>
+  import("./dashboard/Profile").then((m) => ({ default: m.Profile })),
+);
+const RecyclerHistory = lazy(() =>
+  import("./dashboard/RecyclerHistory").then((m) => ({ default: m.RecyclerHistory })),
+);
+const RecyclerOverview = lazy(() => import("./dashboard/RecyclerOverview"));
 
 const PAGE_TITLES = {
   overview: "Overview",
   pickup: "New pickup",
-  map: "Map",
+  map: "Hubs",
   leaderboard: "Leaderboard",
   chat: "Chat",
   notifications: "Notifications",
@@ -196,6 +213,13 @@ export default function Dashboard({ initialPage = null }) {
               exit={{ opacity: 0, x: -10 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
             >
+              <Suspense
+                fallback={
+                  <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-7">
+                    <SkeletonRows rows={5} label="Loading page" />
+                  </div>
+                }
+              >
               {!isRecycler && effectivePage === "overview" && (
                 <Overview setPage={setPage} />
               )}
@@ -213,6 +237,7 @@ export default function Dashboard({ initialPage = null }) {
               {effectivePage === "chat" && <Chat />}
               {effectivePage === "notifications" && <Notifs setPage={setPage} />}
               {effectivePage === "profile" && <Profile user={user} />}
+              </Suspense>
             </motion.div>
           </AnimatePresence>
         </main>
