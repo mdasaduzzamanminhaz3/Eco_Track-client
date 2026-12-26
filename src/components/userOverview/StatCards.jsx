@@ -67,14 +67,14 @@ const StatCards = () => {
         Some of your numbers could not be loaded. Refresh to try again.
       </p>
     )}
-    <div className="mb-4 grid grid-cols-2 border border-line bg-surface xl:grid-cols-4">
+    <div className="mb-4 grid min-w-0 grid-cols-2 border border-line bg-surface xl:grid-cols-4">
       {stats.map((s, i) => (
         <motion.div
           key={s.l}
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: i * 0.06, duration: 0.35, ease: "easeOut" }}
-          className={`border-line p-4 sm:p-5 ${i % 2 === 0 ? "border-r" : ""} ${i < 2 ? "border-b xl:border-b-0" : ""} ${i < 3 ? "xl:border-r" : ""}`}
+          className={`min-w-0 border-line p-4 sm:p-5 ${i % 2 === 0 ? "border-r" : ""} ${i < 2 ? "border-b xl:border-b-0" : ""} ${i < 3 ? "xl:border-r" : ""}`}
         >
           <div className="mb-3 flex items-start justify-between gap-2">
             <span className="font-mono text-[10px] font-medium tracking-[0.1em] text-muted uppercase">
@@ -84,7 +84,7 @@ const StatCards = () => {
               <Ic n={s.ic} s={16} />
             </span>
           </div>
-          <p className="num text-[26px] leading-none font-semibold text-ink">
+          <p className="num truncate text-[26px] leading-none font-semibold text-ink">
             {s.v === null || s.v === undefined ? (
               "—"
             ) : (

@@ -57,7 +57,7 @@ const RedeemCard = () => {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.34, duration: 0.35, ease: "easeOut" }}
-      className="card p-5"
+      className="card min-w-0 overflow-hidden p-5"
       aria-label="Redeem Green Points"
     >
       <h3 className="text-[17px] font-bold text-ink">Redeem points</h3>
@@ -104,11 +104,11 @@ const RedeemCard = () => {
       {history.length > 0 && (
         <ul className="mt-4 space-y-2 border-t border-line pt-3">
           {history.slice(0, 3).map((t) => (
-            <li key={t.id} className="flex items-center justify-between gap-3 text-[13px]">
-              <span className="font-mono font-semibold text-ink">
+            <li key={t.id} className="flex min-w-0 items-center justify-between gap-3 text-[13px]">
+              <span className="min-w-0 truncate font-mono font-semibold text-ink">
                 {t.redemption_code || "Voucher"}
               </span>
-              <span className="text-muted">
+              <span className="shrink-0 text-muted">
                 {new Date(t.created_at).toLocaleDateString("en-US", {
                   day: "numeric",
                   month: "short",

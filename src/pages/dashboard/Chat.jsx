@@ -168,7 +168,7 @@ export function Chat({ activePickupId = null }) {
   const currentPartner = currentRoom ? partnerOf(currentRoom, realUserId) : null;
 
   return (
-    <div className="mx-auto grid h-[calc(100dvh-68px-60px-env(safe-area-inset-bottom))] max-w-6xl gap-4 p-4 sm:p-6 lg:h-[calc(100dvh-68px)] lg:grid-cols-[300px_1fr] lg:p-7">
+    <div className="mx-auto grid h-[calc(100dvh-68px-60px-env(safe-area-inset-bottom))] max-w-6xl gap-4 p-4 sm:p-6 lg:h-[calc(100dvh-68px)] lg:grid-cols-[300px_minmax(0,1fr)] lg:p-7">
       {/* Conversation list */}
       <section
         className={`card min-h-0 flex-col overflow-hidden ${showConversation ? "hidden lg:flex" : "flex"}`}

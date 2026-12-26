@@ -48,12 +48,12 @@ const AchivementBadge = () => {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.3, duration: 0.35, ease: "easeOut" }}
-      className="card p-5"
+      className="card min-w-0 overflow-hidden p-5"
       aria-label="Achievement badges"
     >
       <h3 className="mb-4 text-[17px] font-bold text-ink">Milestones</h3>
       {!loaded ? (
-        <SkeletonRegion label="Loading milestones" className="grid grid-cols-3 gap-4">
+        <SkeletonRegion label="Loading milestones" className="grid grid-cols-3 gap-3 sm:gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
             <div key={i} className="flex flex-col items-center gap-2">
               <SkeletonBlock className="h-12 w-12" />
@@ -63,13 +63,13 @@ const AchivementBadge = () => {
           ))}
         </SkeletonRegion>
       ) : (
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-3 gap-3 sm:gap-4">
         {BADGES.map((badge) => {
           const unlocked = badge.test(stats);
           return (
             <div
               key={badge.name}
-              className={`flex flex-col items-center gap-1.5 ${unlocked ? "" : "opacity-45"}`}
+              className={`flex min-w-0 flex-col items-center gap-1.5 text-center ${unlocked ? "" : "opacity-45"}`}
               title={unlocked ? `${badge.name} unlocked` : `Unlock at ${badge.requirement}`}
             >
               <span
@@ -81,7 +81,7 @@ const AchivementBadge = () => {
               >
                 <Ic n="trophy" s={18} />
               </span>
-              <span className={`text-[11px] font-medium ${unlocked ? "text-ink" : "text-muted"}`}>
+              <span className={`max-w-full truncate text-[11px] font-medium ${unlocked ? "text-ink" : "text-muted"}`}>
                 {badge.name}
               </span>
               <span className="text-[10px] text-muted">{badge.requirement}</span>

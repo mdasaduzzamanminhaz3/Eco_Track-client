@@ -122,7 +122,7 @@ export default function Dashboard({ initialPage = null }) {
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
+    <div className="min-h-screen overflow-x-clip bg-canvas text-ink">
       <Sidebar
         page={effectivePage}
         setPage={setPage}
@@ -132,7 +132,7 @@ export default function Dashboard({ initialPage = null }) {
         onCloseMobile={() => setMobileOpen(false)}
       />
 
-      <div className="lg:pl-60">
+      <div className="min-w-0 lg:pl-60">
         {/* Top bar */}
         <header className="sticky top-0 z-20 flex h-[68px] items-center gap-3 border-b border-line bg-canvas px-4 sm:px-6">
           <button
@@ -185,7 +185,7 @@ export default function Dashboard({ initialPage = null }) {
           </div>
         </header>
 
-        <main className="pb-24 lg:pb-0">
+        <main className="min-w-0 pb-24 lg:pb-0">
           <AnimatePresence mode="wait">
             <motion.div
               key={effectivePage}

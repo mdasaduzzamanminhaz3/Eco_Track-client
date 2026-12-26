@@ -102,7 +102,7 @@ export function Profile({ user }) {
         </div>
       )}
 
-      <div className="grid items-start gap-4 md:grid-cols-[240px_1fr]">
+      <div className="grid items-start gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
         {/* Avatar card */}
         <section className="card flex flex-col items-center gap-3 p-6 text-center" aria-label="Account summary">
           <span className="flex h-20 w-20 items-center justify-center rounded-md bg-primary font-display text-2xl font-extrabold text-on-primary">

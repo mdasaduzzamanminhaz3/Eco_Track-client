@@ -108,7 +108,7 @@ export function MapView() {
     <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-7">
       <PageHeader eyebrow="Recycling hubs" title="Hub map" subtitle="Hubs that accept sorted waste, with opening hours." />
 
-      <div className="grid gap-4 lg:h-[520px] lg:grid-cols-[280px_1fr]">
+      <div className="grid gap-4 lg:h-[520px] lg:grid-cols-[280px_minmax(0,1fr)]">
         {/* Hub list */}
         <section className="card order-2 flex min-h-0 flex-col overflow-hidden lg:order-1" aria-label="Recycling hubs">
           <div className="border-b border-line p-3">

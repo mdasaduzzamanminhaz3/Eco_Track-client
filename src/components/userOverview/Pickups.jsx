@@ -53,7 +53,7 @@ const Pickups = () => {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.26, duration: 0.35, ease: "easeOut" }}
-      className="card p-5"
+      className="card min-w-0 overflow-hidden p-5"
       aria-label="Recent pickup requests"
     >
       <h3 className="mb-2 text-[17px] font-bold text-ink">Recent pickups</h3>

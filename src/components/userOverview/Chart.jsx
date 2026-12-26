@@ -45,7 +45,7 @@ const Chart = () => {
   const scorePct = Math.min(100, (totalPoints / levelTarget) * 100);
 
   return (
-    <div className="mb-4 grid gap-4 xl:grid-cols-[1fr_320px]">
+    <div className="mb-4 grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
       <motion.section
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -79,7 +79,7 @@ const Chart = () => {
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.22, duration: 0.35, ease: "easeOut" }}
-        className="card flex flex-col p-5"
+        className="card flex min-w-0 flex-col p-5"
         aria-label="Points progress"
       >
         <h3 className="text-[17px] font-bold text-ink">Points progress</h3>

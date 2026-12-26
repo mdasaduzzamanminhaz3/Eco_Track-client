@@ -58,13 +58,8 @@ function RailContent({ page, setPage, user, onLogout, onNavigate }) {
   return (
     <div className="flex h-full flex-col bg-rail text-rail-ink">
       <div className="flex h-[68px] items-center border-b border-rail-line px-5">
-        <Logo
-          tone="paper"
-          to="/dashboard"
-          onClick={() =>
-            go(user?.role?.toLowerCase() === "recycler" ? "recycler-overview" : "overview")
-          }
-        />
+        {/* Brand logo always goes to the public homepage */}
+        <Logo tone="paper" to="/" />
       </div>
 
       <nav className="flex-1 overflow-y-auto py-4" aria-label="Dashboard">
