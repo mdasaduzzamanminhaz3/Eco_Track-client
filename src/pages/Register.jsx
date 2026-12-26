@@ -93,6 +93,15 @@ export function Register() {
         })}
       </div>
 
+      {role === "recycler" && (
+        <p className="mb-5 flex items-start gap-2 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-[13px] leading-relaxed font-medium text-primary dark:text-accent" role="note">
+          <Ic n="shield" s={16} />
+          Recycler accounts need admin approval before you can see pickup
+          locations or accept jobs. You can sign in right away and we will
+          show your approval status on your dashboard.
+        </p>
+      )}
+
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
         <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
           <div>
@@ -153,7 +162,7 @@ export function Register() {
             aria-invalid={Boolean(errors.password)}
             {...register("password", {
               required: "Password is required",
-              minLength: { value: 6, message: "Minimum 6 characters long" },
+              minLength: { value: 8, message: "Password must be at least 8 characters" },
             })}
           />
           {errors.password && <span className="field-error">{errors.password.message}</span>}

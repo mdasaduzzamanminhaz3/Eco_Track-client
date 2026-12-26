@@ -20,8 +20,8 @@ export function Pickup() {
     weight: "",
     notes: "",
     location: "",
-    lat: "4",
-    lng: "2.57",
+    lat: "",
+    lng: "",
   });
 
   useEffect(() => {
@@ -76,21 +76,50 @@ export function Pickup() {
   };
 
   const handleSubmit = async () => {
-    setSubmitting(true);
     setError("");
+    const weight = parseFloat(formData.weight);
+    if (!cat || !(weight > 0) || weight > 1000) {
+      setError("Please choose a category and a weight between 0 and 1000 kg.");
+      return;
+    }
+    if (!formData.location.trim()) {
+      setError("Please add a pickup address, or use your current location.");
+      setStep(3);
+      return;
+    }
+    const hasLat = formData.lat !== "";
+    const hasLng = formData.lng !== "";
+    if (hasLat !== hasLng) {
+      setError("Location coordinates are incomplete. Please use current location again or clear them.");
+      setStep(3);
+      return;
+    }
+    setSubmitting(true);
     try {
       const payload = {
         category: parseInt(cat, 10),
-        estimated_weight: parseFloat(formData.weight) || 0,
-        pickup_address: formData.location,
-        latitude: parseFloat(formData.lat).toFixed(6).toString(),
-        longitude: parseFloat(formData.lng).toFixed(6).toString(),
+        estimated_weight: weight,
+        pickup_address: formData.location.trim(),
+        notes: formData.notes.trim(),
+        ...(hasLat
+          ? {
+              latitude: parseFloat(formData.lat).toFixed(6),
+              longitude: parseFloat(formData.lng).toFixed(6),
+            }
+          : {}),
       };
       await authApiClient.post("/pickups/", payload);
       setDone(true);
     } catch (err) {
       console.error("Submission failed:", err.response?.data || err);
-      setError("Failed to submit request. Please ensure the location coordinates are valid.");
+      const data = err.response?.data;
+      const detail =
+        data?.detail ||
+        (data && typeof data === "object"
+          ? Object.values(data).flat().join(" ")
+          : "") ||
+        "Failed to submit request. Please check the details and try again.";
+      setError(detail);
     } finally {
       setSubmitting(false);
     }
@@ -121,7 +150,7 @@ export function Pickup() {
               setDone(false);
               setStep(1);
               setCat("");
-              setFormData({ weight: "", notes: "", location: "", lat: "4", lng: "2.57" });
+              setFormData({ weight: "", notes: "", location: "", lat: "", lng: "" });
             }}
             className="btn-primary mt-6"
           >
@@ -319,6 +348,10 @@ export function Pickup() {
                 <label htmlFor="pickup-address" className="label">
                   Pickup address
                 </label>
+                <p className="mb-2 text-xs text-muted">
+                  Your exact address and coordinates are shared with a recycler
+                  only after they accept the job.
+                </p>
                 <input
                   id="pickup-address"
                   type="text"
@@ -326,7 +359,7 @@ export function Pickup() {
                   placeholder="Enter address manually"
                   className="input"
                   value={formData.location}
-                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                  onChange={(e) => setFormData({ ...formData, location: e.target.value, lat: "", lng: "" })}
                 />
               </div>
               <div className="flex gap-3 pt-1">
@@ -360,6 +393,11 @@ export function Pickup() {
                   ["Category", selectedCategory?.name || "N/A"],
                   ["Est. weight (kg)", formData.weight || "0"],
                   ["Location", formData.location || "Location not set"],
+                  [
+                    "Coordinates",
+                    formData.lat ? "Shared after acceptance" : "Not provided",
+                  ],
+                  ...(formData.notes ? [["Notes", formData.notes]] : []),
                   ["Status", "Pending"],
                 ].map(([label, value]) => (
                   <div key={label} className="flex items-start justify-between gap-4 py-3">

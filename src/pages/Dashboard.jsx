@@ -144,13 +144,13 @@ export default function Dashboard({ initialPage = null }) {
                 <Leaderboard user={user} />
               )}
               {isRecycler && effectivePage === "recycler-overview" && (
-                <RecyclerOverview />
+                <RecyclerOverview user={user} />
               )}
               {isRecycler && effectivePage === "recycler-history" && (
                 <RecyclerHistory />
               )}
               {effectivePage === "chat" && <Chat />}
-              {effectivePage === "notifications" && <Notifs />}
+              {effectivePage === "notifications" && <Notifs setPage={setPage} />}
               {effectivePage === "profile" && <Profile user={user} />}
             </motion.div>
           </AnimatePresence>

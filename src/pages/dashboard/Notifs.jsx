@@ -7,9 +7,10 @@ import { Ic } from "../../components/ui/Icons";
 
 const TYPE_ICONS = {
   NEW_REQUEST: "package",
+  REQUEST_ACCEPTED: "check",
+  REQUEST_CANCELLED: "x",
   POINTS_EARNED: "trophy",
-  PICKUP_ACCEPTED: "check",
-  PICKUP_COLLECTED: "recycle",
+  NEW_MESSAGE: "chat",
 };
 
 function formatTime(notification) {
@@ -25,7 +26,7 @@ function formatTime(notification) {
   return date.toLocaleDateString("en-US", { day: "numeric", month: "short" });
 }
 
-export function Notifs() {
+export function Notifs({ setPage }) {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [marking, setMarking] = useState(false);
@@ -78,6 +79,30 @@ export function Notifs() {
     }
   };
 
+  const openNotification = async (notification) => {
+    if (!notification.is_read) {
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === notification.id ? { ...n, is_read: true } : n)),
+      );
+      try {
+        await authApiClient.patch(`notifications/${notification.id}/mark_as_read/`);
+      } catch (error) {
+        console.error("Error marking notification as read:", error);
+      }
+    }
+    if (!setPage) return;
+    if (
+      notification.notification_type === "NEW_MESSAGE" ||
+      notification.notification_type === "REQUEST_ACCEPTED"
+    ) {
+      setPage("chat");
+    } else if (notification.notification_type === "POINTS_EARNED") {
+      setPage("overview");
+    } else if (notification.notification_type === "NEW_REQUEST") {
+      setPage("recycler-overview");
+    }
+  };
+
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
   return (
@@ -116,7 +141,17 @@ export function Notifs() {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: Math.min(i, 8) * 0.05, duration: 0.3, ease: "easeOut" }}
-              className={`card flex gap-3.5 p-4 sm:p-5 ${!n.is_read ? "border-accent/40" : ""}`}
+              className={`card flex cursor-pointer gap-3.5 p-4 transition-shadow hover:shadow-md sm:p-5 ${!n.is_read ? "border-accent/40" : ""}`}
+              onClick={() => openNotification(n)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  openNotification(n);
+                }
+              }}
+              aria-label={`${n.title}. ${n.is_read ? "" : "Unread. "}Activate to open.`}
             >
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
                 <Ic n={TYPE_ICONS[n.notification_type] || "bell"} s={18} />

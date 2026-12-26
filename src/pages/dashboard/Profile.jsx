@@ -8,6 +8,9 @@ export function Profile({ user }) {
   const [last, setLast] = useState(user?.last_name || "");
   const [email, setEmail] = useState(user?.email || "");
   const [phone, setPhone] = useState(user?.phone_number || "");
+  const [address, setAddress] = useState(user?.profile?.address || "");
+  const [latitude, setLatitude] = useState(user?.profile?.latitude ?? "");
+  const [longitude, setLongitude] = useState(user?.profile?.longitude ?? "");
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -25,6 +28,9 @@ export function Profile({ user }) {
     setLast(user?.last_name || "");
     setEmail(user?.email || "");
     setPhone(user?.phone_number || "");
+    setAddress(user?.profile?.address || "");
+    setLatitude(user?.profile?.latitude ?? "");
+    setLongitude(user?.profile?.longitude ?? "");
     setIsEditing(false);
   }
 
@@ -32,11 +38,16 @@ export function Profile({ user }) {
     setSaving(true);
     setNotice(null);
     try {
-      await authApiClient.put("auth/users/me/", {
+      const profile = { address };
+      if (latitude !== "" && longitude !== "") {
+        profile.latitude = Number(latitude).toFixed(6);
+        profile.longitude = Number(longitude).toFixed(6);
+      }
+      await authApiClient.patch("auth/users/me/", {
         first_name: first,
         last_name: last,
-        email,
         phone_number: phone,
+        profile,
       });
       setNotice({ type: "success", message: "Profile updated successfully." });
       setIsEditing(false);
@@ -52,6 +63,9 @@ export function Profile({ user }) {
     setFirst(user?.first_name || "");
     setLast(user?.last_name || "");
     setPhone(user?.phone_number || "");
+    setAddress(user?.profile?.address || "");
+    setLatitude(user?.profile?.latitude ?? "");
+    setLongitude(user?.profile?.longitude ?? "");
     setNotice(null);
     setIsEditing(false);
   };
@@ -91,9 +105,28 @@ export function Profile({ user }) {
             </p>
             <p className="mt-0.5 text-[13px] text-muted capitalize">{user?.role || "User"}</p>
           </div>
-          <span className="badge">
-            <Ic n="shield" s={13} /> Verified account
-          </span>
+          {user?.role?.toUpperCase() === "RECYCLER" ? (
+            user?.is_verified_recycler ? (
+              <span className="badge">
+                <Ic n="shield" s={13} /> Verified recycler
+              </span>
+            ) : (
+              <span className="badge">
+                <Ic n="clock" s={13} /> Recycler approval pending
+              </span>
+            )
+          ) : (
+            <span className="badge">
+              <Ic n="shield" s={13} /> Verified account
+            </span>
+          )}
+          {user?.profile?.profile_pic && (
+            <img
+              src={user.profile.profile_pic}
+              alt="Profile"
+              className="h-16 w-16 rounded-full object-cover"
+            />
+          )}
         </section>
 
         {/* Form */}
@@ -130,6 +163,59 @@ export function Profile({ user }) {
               placeholder="Add your phone number"
               className={`input ${!isEditing ? "bg-soft" : ""}`}
             />
+          </div>
+
+          <div className="mt-4">
+            <label htmlFor="profile-address" className="label">
+              Address
+            </label>
+            <input
+              id="profile-address"
+              type="text"
+              autoComplete="street-address"
+              value={address}
+              readOnly={!isEditing}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="House, road, area, city"
+              className={`input ${!isEditing ? "bg-soft" : ""}`}
+            />
+          </div>
+
+          <div className="mt-4 grid gap-4 min-[480px]:grid-cols-2">
+            <div>
+              <label htmlFor="profile-latitude" className="label">
+                Latitude <span className="font-normal">(optional)</span>
+              </label>
+              <input
+                id="profile-latitude"
+                type="number"
+                step="0.000001"
+                min="-90"
+                max="90"
+                value={latitude}
+                readOnly={!isEditing}
+                onChange={(e) => setLatitude(e.target.value)}
+                placeholder="23.746100"
+                className={`input ${!isEditing ? "bg-soft" : ""}`}
+              />
+            </div>
+            <div>
+              <label htmlFor="profile-longitude" className="label">
+                Longitude <span className="font-normal">(optional)</span>
+              </label>
+              <input
+                id="profile-longitude"
+                type="number"
+                step="0.000001"
+                min="-180"
+                max="180"
+                value={longitude}
+                readOnly={!isEditing}
+                onChange={(e) => setLongitude(e.target.value)}
+                placeholder="90.374200"
+                className={`input ${!isEditing ? "bg-soft" : ""}`}
+              />
+            </div>
           </div>
 
           <div className="mt-4">

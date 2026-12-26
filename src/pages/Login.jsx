@@ -88,7 +88,7 @@ export function Login() {
             aria-invalid={Boolean(errors.password)}
             {...register("password", {
               required: "Password is required",
-              minLength: { value: 8, message: "Minimum 8 characters length" },
+              minLength: { value: 8, message: "Password must be at least 8 characters" },
             })}
           />
           {errors.password && <span className="field-error">{errors.password.message}</span>}

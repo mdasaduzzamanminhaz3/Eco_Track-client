@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import authApiClient from "../../services/auth-api-client";
 import { asList } from "../../services/api-utils";
-import PickupMap from "./PickupMap";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Ic } from "../../components/ui/Icons";
 
@@ -22,14 +21,15 @@ const formatRelativeTime = (dateString) => {
 const customerNameOf = (job) =>
   job.user?.first_name
     ? `${job.user.first_name} ${job.user.last_name || ""}`.trim()
-    : job.user?.email || "Anonymous user";
+    : "Eco customer";
 
-const RecyclerOverview = () => {
+const RecyclerOverview = ({ user }) => {
+  const isUnverified =
+    user?.role?.toUpperCase() === "RECYCLER" && !user?.is_verified_recycler;
   const [requests, setRequests] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!isUnverified);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
-  const [selectedJob, setSelectedJob] = useState(null);
   const [acceptingId, setAcceptingId] = useState(null);
 
   const loadJobs = useCallback(
@@ -54,6 +54,7 @@ const RecyclerOverview = () => {
   }, [loadJobs]);
 
   useEffect(() => {
+    if (isUnverified) return undefined;
     let active = true;
     loadJobs()
       .then((data) => {
@@ -72,7 +73,7 @@ const RecyclerOverview = () => {
     return () => {
       active = false;
     };
-  }, [loadJobs]);
+  }, [loadJobs, isUnverified]);
 
   const handleAcceptJob = async (jobId) => {
     setAcceptingId(jobId);
@@ -101,6 +102,20 @@ const RecyclerOverview = () => {
         subtitle="Manage and view available waste pickup requests."
       />
 
+      {isUnverified && (
+        <div className="card mb-4 p-6 text-center" role="status">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
+            <Ic n="shield" s={22} />
+          </span>
+          <h2 className="mt-3 font-bold text-ink">Recycler approval pending</h2>
+          <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-muted">
+            Your recycler account is waiting for admin approval. Once approved,
+            available pickup jobs will appear here and you can start accepting
+            collections. No action is needed from you right now.
+          </p>
+        </div>
+      )}
+
       {notice && (
         <div
           role={notice.type === "error" ? "alert" : "status"}
@@ -115,7 +130,7 @@ const RecyclerOverview = () => {
         </div>
       )}
 
-      {loading ? (
+      {isUnverified ? null : loading ? (
         <div className="card p-10 text-center text-sm text-muted" role="status">
           Loading pickup requests…
         </div>
@@ -165,13 +180,9 @@ const RecyclerOverview = () => {
 
               <div className="min-h-4 flex-1" />
               <div className="flex gap-2 border-t border-line pt-4">
-                <button
-                  type="button"
-                  onClick={() => setSelectedJob(job)}
-                  className="btn-outline flex-1 px-3 py-2.5 text-[13px]"
-                >
-                  <Ic n="map" s={15} /> View location
-                </button>
+                <span className="flex flex-1 items-center justify-center gap-1.5 px-2 text-center text-[12px] font-medium text-muted">
+                  <Ic n="shield" s={13} /> Exact location after acceptance
+                </span>
                 <button
                   type="button"
                   onClick={() => handleAcceptJob(job.id)}
@@ -186,45 +197,6 @@ const RecyclerOverview = () => {
         </div>
       )}
 
-      {selectedJob && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Pickup location"
-          onClick={() => setSelectedJob(null)}
-        >
-          <div
-            className="flex h-[82dvh] w-full max-w-4xl flex-col rounded-3xl bg-surface p-4 shadow-2xl sm:p-5"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <h3 className="truncate font-bold text-ink">{customerNameOf(selectedJob)}</h3>
-                <p className="truncate text-[13px] text-muted">
-                  {selectedJob.pickup_address || "Pickup location"}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedJob(null)}
-                aria-label="Close map"
-                className="icon-btn"
-              >
-                <Ic n="x" s={17} />
-              </button>
-            </div>
-            <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-line">
-              <PickupMap
-                pickupLat={selectedJob.latitude}
-                pickupLng={selectedJob.longitude}
-                pickupAddress={selectedJob.pickup_address}
-                customerName={customerNameOf(selectedJob)}
-              />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

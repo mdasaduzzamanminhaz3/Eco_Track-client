@@ -4,6 +4,7 @@ import AchivementBadge from "../../components/userOverview/AchivementBadge";
 import Pickups from "../../components/userOverview/Pickups";
 import Chart from "../../components/userOverview/Chart";
 import StatCards from "../../components/userOverview/StatCards";
+import RedeemCard from "../../components/userOverview/RedeemCard";
 
 export function Overview({ setPage }) {
   return (
@@ -22,7 +23,10 @@ export function Overview({ setPage }) {
       <Chart />
       <div className="grid items-start gap-4 xl:grid-cols-[1fr_320px]">
         <Pickups />
-        <AchivementBadge />
+        <div className="space-y-4">
+          <AchivementBadge />
+          <RedeemCard />
+        </div>
       </div>
     </div>
   );

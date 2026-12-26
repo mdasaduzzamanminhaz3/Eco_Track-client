@@ -10,6 +10,9 @@ const Pickups = () => {
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [pickups, setPickups] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [cancellingId, setCancellingId] = useState(null);
+  const [confirmId, setConfirmId] = useState(null);
+  const [cancelError, setCancelError] = useState("");
 
   useEffect(() => {
     authApiClient
@@ -18,6 +21,22 @@ const Pickups = () => {
       .catch((err) => console.error("Failed to fetch pickups:", err))
       .finally(() => setLoading(false));
   }, []);
+
+  const handleCancel = async (pickupId) => {
+    setCancellingId(pickupId);
+    setCancelError("");
+    try {
+      const res = await authApiClient.post(`pickups/${pickupId}/cancel/`);
+      setPickups((prev) =>
+        prev.map((p) => (p.id === pickupId ? { ...p, status: res.data?.status || "CANCELLED" } : p)),
+      );
+      setConfirmId(null);
+    } catch (err) {
+      setCancelError(err.response?.data?.error || "Could not cancel this pickup.");
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   const displayed = pickups.slice(0, visibleCount);
   const hasMore = visibleCount < pickups.length;
@@ -31,6 +50,11 @@ const Pickups = () => {
       aria-label="Recent pickup requests"
     >
       <h3 className="mb-2 font-semibold text-ink">Recent pickup requests</h3>
+      {cancelError && (
+        <div className="alert-error mb-3" role="alert">
+          {cancelError}
+        </div>
+      )}
 
       {loading ? (
         <p className="py-6 text-center text-sm text-muted" role="status">
@@ -52,10 +76,40 @@ const Pickups = () => {
                   ) : null}
                 </p>
                 <p className="mt-0.5 truncate text-xs text-muted">
-                  {p.recycler?.email || p.pickup_address || "Awaiting a recycler"}
+                  {p.notes || p.pickup_address || "Awaiting a recycler"}
                 </p>
               </div>
-              <Pill s={p.status} />
+              <span className="flex shrink-0 items-center gap-2">
+                <Pill s={p.status} />
+                {(p.status === "PENDING" || p.status === "ACCEPTED") &&
+                  (confirmId === p.id ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={cancellingId === p.id}
+                        onClick={() => handleCancel(p.id)}
+                        className="cursor-pointer text-[12px] font-bold text-red-600 hover:underline disabled:opacity-60 dark:text-red-400"
+                      >
+                        {cancellingId === p.id ? "Cancelling…" : "Confirm cancel"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmId(null)}
+                        className="cursor-pointer text-[12px] font-semibold text-muted hover:underline"
+                      >
+                        Keep
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmId(p.id)}
+                      className="cursor-pointer text-[12px] font-semibold text-muted hover:text-red-600 hover:underline dark:hover:text-red-400"
+                    >
+                      Cancel
+                    </button>
+                  ))}
+              </span>
             </li>
           ))}
         </ul>
