@@ -151,3 +151,81 @@ export function CategoryIcon({ name = "", size = 26, className = "" }) {
     </svg>
   );
 }
+
+/* Hero backdrop: a full-bleed dispatch-map texture — street grid plus
+   two collection routes that slowly draw themselves behind the hero
+   copy. Low opacity pine/orange so text contrast stays perfect in both
+   themes; static when the user prefers reduced motion. */
+export function HeroBackdrop() {
+  const reduce = useReducedMotion();
+  const route = (d, stroke, opacity, duration, delay) => (
+    <motion.path
+      d={d}
+      fill="none"
+      stroke={stroke}
+      strokeOpacity={opacity}
+      strokeWidth="2.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      initial={reduce ? false : { pathLength: 0 }}
+      animate={
+        reduce
+          ? { pathLength: 1 }
+          : { pathLength: [0, 1, 1], opacity: [0.4, 1, 1] }
+      }
+      transition={
+        reduce
+          ? { duration: 0 }
+          : {
+              duration,
+              delay,
+              repeat: Infinity,
+              repeatDelay: 5,
+              times: [0, 0.55, 1],
+              ease: "easeInOut",
+            }
+      }
+    />
+  );
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 1200 560"
+      preserveAspectRatio="xMidYMid slice"
+      className="pointer-events-none absolute inset-0 h-full w-full"
+    >
+      {[70, 140, 210, 280, 350, 420, 490].map((y) => (
+        <line key={`h${y}`} x1="0" y1={y} x2="1200" y2={y} stroke="var(--line)" strokeWidth="1" />
+      ))}
+      {[100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1100].map((x) => (
+        <line key={`v${x}`} x1={x} y1="0" x2={x} y2="560" stroke="var(--line)" strokeWidth="1" />
+      ))}
+      {route("M-20 470 H260 V330 H520 V190 H820 V90 H1220", "var(--primary)", 0.16, 13, 0)}
+      {route("M-20 120 H180 V250 H430 V400 H720 V500 H1220", "#e4572e", 0.15, 15, 2.5)}
+      {[
+        [260, 330],
+        [520, 190],
+        [820, 90],
+        [180, 250],
+        [430, 400],
+        [720, 500],
+      ].map(([x, y], i) => (
+        <motion.circle
+          key={i}
+          cx={x}
+          cy={y}
+          r="5"
+          fill="var(--canvas)"
+          stroke={i < 3 ? "var(--primary)" : "#e4572e"}
+          strokeOpacity="0.45"
+          strokeWidth="2.5"
+          initial={reduce ? false : { scale: 0, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          style={{ transformOrigin: `${x}px ${y}px` }}
+          transition={{ delay: 0.8 + i * 0.7, duration: 0.4, ease: "easeOut" }}
+        />
+      ))}
+    </svg>
+  );
+}

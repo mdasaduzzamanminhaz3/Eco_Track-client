@@ -28,7 +28,7 @@ export function AuthLayout({ title, subtitle, children, footer }) {
       <aside className="grid-pattern hidden bg-rail p-10 text-rail-ink lg:flex lg:flex-col">
         <Logo tone="paper" />
         <div className="mt-14 max-w-md">
-          <p className="eyebrow">Waste pickup — Dhaka</p>
+          <p className="eyebrow">Waste pickup — Bangladesh</p>
           <h2 className="mt-3 text-[34px] leading-[1.08] font-extrabold">
             We weigh it at your door. You earn points per kilogram.
           </h2>
@@ -80,7 +80,7 @@ export function AuthLayout({ title, subtitle, children, footer }) {
           <div className="mb-8 lg:hidden">
             <Logo />
             <p className="mt-3 font-mono text-[11px] tracking-[0.1em] text-muted uppercase">
-              Waste pickup — Dhaka
+              Waste pickup — Bangladesh
             </p>
           </div>
           <div className="border border-line bg-surface p-6 sm:p-8">

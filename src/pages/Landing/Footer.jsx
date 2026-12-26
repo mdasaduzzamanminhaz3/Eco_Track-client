@@ -10,7 +10,7 @@ const COLUMNS = [
     links: [
       { name: "How it works", href: "#how" },
       { name: "What we collect", href: "#collect" },
-      { name: "Hubs", href: "#hubs" },
+      { name: "For recyclers", href: "#recyclers" },
       { name: "Leaderboard", to: "/leaderboard" },
     ],
   },
@@ -37,7 +37,7 @@ export function Footer() {
       const res = await apiClient.post("/newsletter/", { email: email.trim() });
       setSubscribeState({
         status: "done",
-        message: res.data?.message || "Subscribed. We will email you when a hub opens near you.",
+        message: res.data?.message || "Subscribed. We will email you when collection opens near you.",
       });
     } catch {
       setSubscribeState({
@@ -48,13 +48,13 @@ export function Footer() {
   };
 
   return (
-    <footer className="border-t border-rail-line bg-rail text-rail-ink">
+    <footer id="about" className="scroll-mt-24 border-t border-rail-line bg-rail text-rail-ink">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.4fr]">
           <div>
             <Logo tone="paper" />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-rail-muted">
-              Waste pickup for Dhaka households. We weigh at your door, you earn points for
+              Waste pickup for households across Bangladesh. We weigh at your door, you earn points for
               every kilogram.
             </p>
             <a
@@ -93,10 +93,10 @@ export function Footer() {
 
           <div>
             <h3 className="font-mono text-[11px] font-semibold tracking-[0.14em] text-rail-muted uppercase">
-              New hub alerts
+              Coverage alerts
             </h3>
             <p className="mt-4 text-sm leading-relaxed text-rail-muted">
-              One email when a recycling hub opens in your area. No weekly newsletter.
+              One email when collection opens in your area. No weekly newsletter.
             </p>
             {subscribeState.status === "done" ? (
               <p
@@ -137,7 +137,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col justify-between gap-2 border-t border-rail-line pt-6 font-mono text-[11px] tracking-[0.08em] text-rail-muted uppercase sm:flex-row">
-          <p>© {new Date().getFullYear()} EcoTrack — Dhaka, Bangladesh</p>
+          <p>© {new Date().getFullYear()} EcoTrack — Bangladesh</p>
           <p>Collection Sat–Thu · Points paid on actual weight</p>
         </div>
       </div>
