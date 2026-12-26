@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <rect width="1200" height="630" fill="#1c2420"/>
+  <!-- route line: home stop to hub, signal orange -->
+  <path d="M120 520 H420 a60 60 0 0 0 60-60 V300 a60 60 0 0 1 60-60 h540" fill="none" stroke="#e4572e" stroke-width="6" stroke-dasharray="2 18" stroke-linecap="round" opacity="0.85"/>
+  <circle cx="120" cy="520" r="12" fill="#f6f3ec"/>
+  <circle cx="1080" cy="240" r="12" fill="#e4572e"/>
+  <!-- logo mark: route loop forming an e, orange stop dot -->
+  <g transform="translate(120 110)">
+    <rect width="160" height="160" rx="25" fill="#f6f3ec"/>
+    <path d="M112.5 57.5a35 35 0 1 0 9 31" fill="none" stroke="#1c2420" stroke-width="15" stroke-linecap="round"/>
+    <path d="M47.5 80h60" stroke="#1c2420" stroke-width="15" stroke-linecap="round"/>
+    <circle cx="121.5" cy="102.5" r="13" fill="#e4572e"/>
+  </g>
+  <text x="120" y="400" font-family="Archivo, Arial, Helvetica, sans-serif" font-size="104" font-weight="800" fill="#f6f3ec" letter-spacing="-2">EcoTrack</text>
+  <text x="124" y="462" font-family="Inter, Arial, Helvetica, sans-serif" font-size="37" font-weight="500" fill="#c9cfc4">Waste pickup in Bangladesh, points for every kilogram</text>
+</svg>
