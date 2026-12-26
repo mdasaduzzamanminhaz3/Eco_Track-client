@@ -1,248 +1,161 @@
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import authApiClient from "../../services/auth-api-client";
+import { PageHeader } from "../../components/ui/PageHeader";
+import { Ic } from "../../components/ui/Icons";
 
-export function Profile({ theme, dark, user }) {
-  const E = "#10B981";
+export function Profile({ user }) {
   const [first, setFirst] = useState(user?.first_name || "");
   const [last, setLast] = useState(user?.last_name || "");
   const [email, setEmail] = useState(user?.email || "");
   const [phone, setPhone] = useState(user?.phone_number || "");
   const [isEditing, setIsEditing] = useState(false);
-  const initials = (
-    (user?.first_name?.[0] || "") + (user?.last_name?.[0] || "")
-  ).toUpperCase();
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState(null);
 
-  const handleSave = async () => {
-    try {
-      const userData = {
-        first_name: first,
-        last_name: last,
-        email: email,
-        phone_number: phone,
-      };
-      const res = await authApiClient.put("auth/users/me/", userData);
-      alert("profile updated succesfully!");
-      setIsEditing(false);
-    } catch (error) {
-      console.log("Updat failed", error);
-      alert("Something went wrong.");
-    }
-  };
+  const initials =
+    ((user?.first_name?.[0] || "") + (user?.last_name?.[0] || "")).toUpperCase() ||
+    user?.email?.[0]?.toUpperCase() ||
+    "U";
 
   useEffect(() => {
     if (user) {
-      setFirst(user.first_name);
-      setLast(user.last_name);
+      setFirst(user.first_name || "");
+      setLast(user.last_name || "");
+      setEmail(user.email || "");
+      setPhone(user.phone_number || "");
       setIsEditing(false);
     }
   }, [user]);
+
+  const handleSave = async () => {
+    setSaving(true);
+    setNotice(null);
+    try {
+      await authApiClient.put("auth/users/me/", {
+        first_name: first,
+        last_name: last,
+        email,
+        phone_number: phone,
+      });
+      setNotice({ type: "success", message: "Profile updated successfully." });
+      setIsEditing(false);
+    } catch (error) {
+      console.error("Update failed:", error);
+      setNotice({ type: "error", message: "Something went wrong. Please try again." });
+    } finally {
+      setSaving(false);
+    }
+  };
 
   const handleCancel = () => {
     setFirst(user?.first_name || "");
     setLast(user?.last_name || "");
     setPhone(user?.phone_number || "");
+    setNotice(null);
     setIsEditing(false);
   };
 
-  const inputStyle = {
-    width: "100%",
-    padding: "10px 14px",
-    borderRadius: 10,
-    fontSize: 13,
-    background: dark ? "rgba(255,255,255,0.06)" : "#f9fafb",
-    border: `1px solid ${theme.border}`,
-    color: theme.txt,
-    outline: "none",
-    boxSizing: "border-box",
-  };
-  return (
-    <div style={{ padding: 28 }}>
-      <h1
-        style={{
-          fontSize: 24,
-          fontWeight: 700,
-          color: theme.txt,
-          marginBottom: 4,
-        }}
-      >
-        Profile
-      </h1>
-      <p style={{ fontSize: 13, color: theme.muted, marginBottom: 24 }}>
-        Manage your account.
-      </p>
-      <div style={{ display: "flex", gap: 16, alignItems: "flex-start" }}>
-        {/* avatar card */}
-        <div
-          style={{
-            width: 220,
-            flexShrink: 0,
-            padding: 24,
-            borderRadius: 16,
-            background: theme.card,
-            border: `1px solid ${theme.border}`,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: 12,
-          }}
-        >
-          <div
-            style={{
-              width: 80,
-              height: 80,
-              borderRadius: "50%",
-              background: dark ? "rgba(16,185,129,0.2)" : "#d1fae5",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 24,
-              fontWeight: 800,
-              color: E,
-            }}
-          >
-            {initials}
-          </div>
-          <div style={{ textAlign: "center" }}>
-            <div style={{ fontSize: 15, fontWeight: 600, color: theme.txt }}>
-              {first} {last}
-            </div>
-            <div style={{ fontSize: 12, color: theme.muted, marginTop: 3 }}>
-              User
-            </div>
-          </div>
-          {/* <button
-            style={{
-              padding: "6px 16px",
-              borderRadius: 8,
-              background: "transparent",
-              border: `1px solid ${theme.border}`,
-              color: theme.muted,
-              fontSize: 12,
-              cursor: "pointer",
-            }}
-          >
-            Change avatar
-          </button> */}
-        </div>
+  const fields = [
+    { id: "profile-first", label: "First name", value: first, set: setFirst, autoComplete: "given-name" },
+    { id: "profile-last", label: "Last name", value: last, set: setLast, autoComplete: "family-name" },
+  ];
 
-        {/* form */}
+  return (
+    <div className="mx-auto max-w-5xl p-4 sm:p-6 lg:p-7">
+      <PageHeader title="Profile" subtitle="Manage your account." />
+
+      {notice && (
         <div
-          style={{
-            flex: 1,
-            padding: 24,
-            borderRadius: 16,
-            background: theme.card,
-            border: `1px solid ${theme.border}`,
-          }}
+          role={notice.type === "error" ? "alert" : "status"}
+          className={
+            notice.type === "error"
+              ? "alert-error mb-4"
+              : "mb-4 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm font-medium text-primary dark:text-accent"
+          }
         >
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "1fr 1fr",
-              gap: 16,
-              marginBottom: 16,
-            }}
-          >
-            {[
-              ["First name", first, setFirst],
-              ["Last name", last, setLast],
-            ].map(([l, v, fn]) => (
-              <div key={l}>
-                <div
-                  style={{ fontSize: 12, color: theme.muted, marginBottom: 6 }}
-                >
-                  {l}
-                </div>
+          {notice.type === "success" && <Ic n="check" s={16} />}
+          {notice.message}
+        </div>
+      )}
+
+      <div className="grid items-start gap-4 md:grid-cols-[240px_1fr]">
+        {/* Avatar card */}
+        <section className="card flex flex-col items-center gap-3 p-6 text-center" aria-label="Account summary">
+          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-accent-soft text-2xl font-extrabold text-primary dark:text-accent">
+            {initials}
+          </span>
+          <div>
+            <p className="font-semibold break-words text-ink">
+              {[first, last].filter(Boolean).join(" ") || email}
+            </p>
+            <p className="mt-0.5 text-[13px] text-muted capitalize">{user?.role || "User"}</p>
+          </div>
+          <span className="badge">
+            <Ic n="shield" s={13} /> Verified account
+          </span>
+        </section>
+
+        {/* Form */}
+        <section className="card p-5 sm:p-6" aria-label="Profile details">
+          <div className="grid gap-4 min-[480px]:grid-cols-2">
+            {fields.map((field) => (
+              <div key={field.id}>
+                <label htmlFor={field.id} className="label">
+                  {field.label}
+                </label>
                 <input
-                  value={v}
-                  onChange={(e) => fn(e.target.value)}
+                  id={field.id}
+                  value={field.value}
+                  autoComplete={field.autoComplete}
                   readOnly={!isEditing}
-                  style={inputStyle}
-                  onFocus={(e) => (e.target.style.borderColor = E)}
-                  onBlur={(e) => (e.target.style.borderColor = theme.border)}
+                  onChange={(e) => field.set(e.target.value)}
+                  className={`input ${!isEditing ? "bg-soft" : ""}`}
                 />
               </div>
             ))}
           </div>
-          <div style={{ marginBottom: 24 }}>
-            <div style={{ fontSize: 12, color: theme.muted, marginBottom: 6 }}>
-              Phone Number
-            </div>
+
+          <div className="mt-4">
+            <label htmlFor="profile-phone" className="label">
+              Phone number
+            </label>
             <input
+              id="profile-phone"
+              type="tel"
+              autoComplete="tel"
               value={phone}
               readOnly={!isEditing}
               onChange={(e) => setPhone(e.target.value)}
-              style={inputStyle}
-              onFocus={(e) => (e.target.style.borderColor = E)}
-              onBlur={(e) => (e.target.style.borderColor = theme.border)}
+              placeholder="Add your phone number"
+              className={`input ${!isEditing ? "bg-soft" : ""}`}
             />
           </div>
-          <div style={{ marginBottom: 24 }}>
-            <div style={{ fontSize: 12, color: theme.muted, marginBottom: 6 }}>
+
+          <div className="mt-4">
+            <label htmlFor="profile-email" className="label">
               Email
-            </div>
-            <input
-              value={email}
-              disabled
-              onChange={(e) => setEmail(e.target.value)}
-              style={{ ...inputStyle, opacity: 0.6, cursor: "not-allowed" }}
-              onFocus={(e) => (e.target.style.borderColor = E)}
-              onBlur={(e) => (e.target.style.borderColor = theme.border)}
-            />
+            </label>
+            <input id="profile-email" type="email" value={email} disabled className="input bg-soft" />
+            <p className="mt-1.5 text-xs text-muted">Email cannot be changed here.</p>
           </div>
-          <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+
+          <div className="mt-6 flex flex-wrap justify-end gap-2.5">
             {!isEditing ? (
-              <button
-                onClick={() => setIsEditing(true)}
-                style={{
-                  padding: "9px 20px",
-                  borderRadius: 10,
-                  background: E,
-                  color: "#fff",
-                  border: "none",
-                  cursor: "pointer",
-                }}
-              >
-                Edit Profile
+              <button type="button" onClick={() => setIsEditing(true)} className="btn-primary">
+                Edit profile
               </button>
             ) : (
               <>
-                <button
-                  onClick={handleCancel}
-                  style={{
-                    padding: "9px 20px",
-                    borderRadius: 10,
-                    background: "transparent",
-                    border: `1px solid ${theme.border}`,
-                    color: theme.txt,
-                    cursor: "pointer",
-                  }}
-                >
+                <button type="button" onClick={handleCancel} className="btn-outline">
                   Cancel
                 </button>
-
-                <motion.button
-                  onClick={handleSave}
-                  style={{
-                    padding: "9px 20px",
-                    borderRadius: 10,
-                    background: dark ? theme.txt : "#10B981",
-                    color: dark ? "#0f1e12" : "#fff",
-                    border: "none",
-                    fontWeight: 700,
-                    fontSize: 13,
-                    cursor: "pointer",
-                  }}
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.97 }}
-                >
-                  Save changes
-                </motion.button>
+                <button type="button" onClick={handleSave} disabled={saving} className="btn-primary">
+                  {saving ? "Saving…" : "Save changes"}
+                </button>
               </>
             )}
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );

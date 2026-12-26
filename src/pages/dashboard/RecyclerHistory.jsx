@@ -1,31 +1,36 @@
-import React, { useEffect, useState, useMemo, useCallback } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { animate, motion, useSpring, useTransform } from "framer-motion";
 import authApiClient from "../../services/auth-api-client";
-import { motion, useSpring, useTransform, animate } from "framer-motion";
 import AreaChart from "../../components/charts/AreaChart";
+import { PageHeader } from "../../components/ui/PageHeader";
+import { Ic } from "../../components/ui/Icons";
+import Pill from "./Pill";
 
-// ১. অ্যানিমেটেড কাউন্টার কম্পোনেন্ট
-function AnimatedCounter({ from, to }) {
-  const count = useSpring(from, { damping: 20, stiffness: 100 });
+function AnimatedCounter({ to }) {
+  const count = useSpring(0, { damping: 20, stiffness: 100 });
   useEffect(() => {
-    const controls = animate(from, to, { duration: 1.5, onUpdate: (v) => count.set(v) });
+    const controls = animate(0, to, { duration: 0.8, onUpdate: (v) => count.set(v) });
     return () => controls.stop();
-  }, [to]);
-  return <motion.span>{useTransform(count, (latest) => Math.round(latest))}</motion.span>;
+  }, [to, count]);
+  const rounded = useTransform(count, (latest) => Math.round(latest));
+  return <motion.span>{rounded}</motion.span>;
 }
 
-export function RecyclerHistory({ theme }) {
+export function RecyclerHistory() {
   const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [collectingId, setCollectingId] = useState(null);
   const [weightInput, setWeightInput] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState(null);
 
-const fetchHistory = useCallback(async () => {
+  const fetchHistory = useCallback(async () => {
     try {
-      //  dashboard mood
       const res = await authApiClient.get("pickups/?dashboard=true");
-      setHistory(res.data);
+      setHistory(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       console.error("Error fetching history:", err);
+      setNotice({ type: "error", message: "Failed to load your collection history." });
     } finally {
       setLoading(false);
     }
@@ -39,171 +44,236 @@ const fetchHistory = useCallback(async () => {
   const pending = useMemo(() => history.filter((j) => j.status === "PENDING"), [history]);
   const collected = useMemo(() => history.filter((j) => j.status === "COLLECTED"), [history]);
 
-  const totalWeight = useMemo(() => 
-    collected.reduce((acc, curr) => acc + (parseFloat(curr.actual_weight) || 0), 0), 
-  [collected]);
+  const totalWeight = useMemo(
+    () => collected.reduce((acc, curr) => acc + (parseFloat(curr.actual_weight) || 0), 0),
+    [collected],
+  );
 
-  // Category distribution logic
-  const categoryStats = useMemo(() => {
-    return collected.reduce((acc, curr) => {
-      const cat = curr.category_detail?.name || "Other";
-      acc[cat] = (acc[cat] || 0) + (parseFloat(curr.actual_weight) || 0);
-      return acc;
-    }, {});
-  }, [collected]);
+  const categoryStats = useMemo(
+    () =>
+      collected.reduce((acc, curr) => {
+        const cat = curr.category_detail?.name || "Other";
+        acc[cat] = (acc[cat] || 0) + (parseFloat(curr.actual_weight) || 0);
+        return acc;
+      }, {}),
+    [collected],
+  );
 
-  // Preparation of chart data and labels
-  const chartData = useMemo(() => collected.map((h) => parseFloat(h.actual_weight) || 0), [collected]);
-  const chartLabels = useMemo(() => 
-    collected.map((h) => new Date(h.updated_at).toLocaleDateString("en-US", { day: "numeric", month: "short" })), 
-  [collected]);
+  const chartData = useMemo(
+    () => collected.map((h) => parseFloat(h.actual_weight) || 0),
+    [collected],
+  );
+  const chartLabels = useMemo(
+    () =>
+      collected.map((h) =>
+        new Date(h.updated_at).toLocaleDateString("en-US", { day: "numeric", month: "short" }),
+      ),
+    [collected],
+  );
 
   const handleCollect = async (id) => {
     if (!weightInput || parseFloat(weightInput) <= 0) {
-      return alert("Please enter a valid weight");
+      setNotice({ type: "error", message: "Please enter a valid weight." });
+      return;
     }
-    
+    setSaving(true);
+    setNotice(null);
     try {
       await authApiClient.post(`pickups/${id}/complete/`, {
         actual_weight: parseFloat(weightInput),
       });
-      
       setCollectingId(null);
       setWeightInput("");
-      await fetchHistory(); 
-      
+      setNotice({ type: "success", message: "Collection recorded. Green Points updated." });
+      await fetchHistory();
     } catch (err) {
       console.error(err);
-      const errorMsg = err.response?.data?.error || "Failed to update status.";
-      alert(errorMsg);
+      setNotice({
+        type: "error",
+        message: err.response?.data?.error || "Failed to update status.",
+      });
+    } finally {
+      setSaving(false);
     }
   };
 
-  //Function to generate Google Maps navigation links
   const handleViewLocation = (lat, lng) => {
     if (!lat || !lng) {
-      return alert("Location coordinates not available for this request.");
+      setNotice({ type: "error", message: "Location coordinates are not available for this request." });
+      return;
     }
-    const mapUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
-    window.open(mapUrl, "_blank");
+    window.open(`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`, "_blank", "noopener");
   };
 
-  if (loading) return <div style={{ color: theme.txt, padding: 24, textAlign: "center" }}>Loading history...</div>;
-
-  return (
-    <div style={{ padding: "24px", color: theme.txt }}>
-      {/* summery cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 16, marginBottom: 24 }}>
-        {[
-          { l: "Accepted", v: accepted.length, c: "#3B82F6" },
-          { l: "Pending", v: pending.length, c: "#F59E0B" },
-          { l: "Collected", v: collected.length, c: "#10B981" },
-        ].map((item, i) => (
-          <div key={i} style={{ background: theme.card, padding: 20, borderRadius: 16, border: `1px solid ${theme.border}`, textAlign: "center" }}>
-            <p style={{ margin: 0, fontSize: 12, color: theme.muted }}>{item.l}</p>
-            <h3 style={{ margin: "8px 0 0 0", color: item.c, fontSize: "24px" }}>
-              <AnimatedCounter from={0} to={item.v} />
-            </h3>
-          </div>
-        ))}
-      </div>
-
-      {/* Chart and Category Distribution Section */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16, marginBottom: 24 }}>
-        {chartData.length > 0 && (
-          <div style={{ background: theme.card, padding: 20, borderRadius: 16, border: `1px solid ${theme.border}` }}>
-            <h3 style={{ marginBottom: 16, fontSize: "16px" }}>
-              Collection Trend ({totalWeight.toFixed(1)} KG Total)
-            </h3>
-            <AreaChart data={chartData} labels={chartLabels} />
-          </div>
-        )}
-
-        <div style={{ background: theme.card, padding: 20, borderRadius: 16, border: `1px solid ${theme.border}` }}>
-          <h3 style={{ fontSize: "16px" }}>Category Distribution</h3>
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, marginTop: 16 }}>
-            {Object.entries(categoryStats).map(([cat, weight]) => {
-              const percentage = totalWeight > 0 ? (weight / totalWeight) * 100 : 0;
-              return (
-                <div key={cat}>
-                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
-                    <span>{cat}</span>
-                    <span style={{ fontWeight: "bold" }}>{weight.toFixed(1)} KG</span>
-                  </div>
-                  <div style={{ height: 8, background: theme.border, borderRadius: 4, overflow: "hidden" }}>
-                    <motion.div 
-                      initial={{ width: 0 }} 
-                      animate={{ width: `${percentage}%` }} 
-                      transition={{ duration: 0.8 }}
-                      style={{ height: "100%", background: "#10B981" }} 
-                    />
-                  </div>
-                </div>
-              );
-            })}
-            {Object.keys(categoryStats).length === 0 && (
-              <p style={{ fontSize: 13, color: theme.muted }}>No collected data available.</p>
-            )}
-          </div>
+  if (loading) {
+    return (
+      <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-7">
+        <div className="card p-10 text-center text-sm text-muted" role="status">
+          Loading history…
         </div>
       </div>
+    );
+  }
 
-      {/* Active Requests (ACCEPTED) */}
-      <div style={{ marginBottom: 24 }}>
-        <h3 style={{ fontSize: "16px", marginBottom: 12 }}>Active Requests (To Collect)</h3>
-        {accepted.map((job) => (
-          <div key={job.id} style={{ background: theme.card, padding: 16, borderRadius: 12, border: `1px solid ${theme.border}`, marginBottom: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div>
-              <p style={{ margin: 0, fontWeight: "bold" }}>{job.category_detail?.name || "Unassigned"}</p>
-              <p style={{ fontSize: 11, color: theme.muted, margin: "4px 0 0 0" }}>{job.pickup_address}</p>
-            </div>
-            
-            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-              {/* he new location button has been added here.*/}
-              <button 
-                onClick={() => handleViewLocation(job.latitude, job.longitude)}
-                style={{ 
-                  padding: "8px 12px", 
-                  background: "transparent", 
-                  color: "#10B981", 
-                  border: "1px solid #10B981", 
-                  hover: { background: "#10B98", color: "#fff" },
-                  borderRadius: 6, 
-                  cursor: "pointer", 
-                  fontWeight: "bold",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 4
-                }}
-                title="Open in Google Maps"
-              >
-                 Location
-              </button>
+  const summary = [
+    { l: "Accepted", v: accepted.length, cls: "text-sky-600 dark:text-sky-400" },
+    { l: "Pending", v: pending.length, cls: "text-amber-600 dark:text-amber-400" },
+    { l: "Collected", v: collected.length, cls: "text-primary dark:text-accent" },
+  ];
 
-              {collectingId === job.id ? (
-                <div style={{ display: "flex", gap: 8 }}>
-                  <input 
-                    type="number" 
-                    step="0.1"
-                    placeholder="KG" 
-                    autoFocus
-                    style={{ width: 80, padding: "6px 8px", borderRadius: 6, border: `1px solid ${theme.border}`, background: 'transparent', color: 'inherit' }} 
-                    value={weightInput}
-                    onChange={(e) => setWeightInput(e.target.value)} 
-                  />
-                  <button onClick={() => handleCollect(job.id)} style={{ padding: "6px 14px", background: "#10B981", color: "#fff", border: "none", borderRadius: 6, cursor: "pointer", fontWeight: "bold" }}>Save</button>
-                  <button onClick={() => { setCollectingId(null); setWeightInput(""); }} style={{ padding: "6px 14px", background: "transparent", color: theme.muted, border: `1px solid ${theme.border}`, borderRadius: 6, cursor: "pointer" }}>Cancel</button>
-                </div>
-              ) : (
-                <button onClick={() => setCollectingId(job.id)} style={{ padding: "8px 16px", background: "#10B981", color: "#fff", border: "none", borderRadius: 6, cursor: "pointer", fontWeight: "bold" }}>Collect</button>
-              )}
-            </div>
+  return (
+    <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-7">
+      <PageHeader title="History" subtitle="Your collections, earnings and active jobs." />
+
+      {notice && (
+        <div
+          role={notice.type === "error" ? "alert" : "status"}
+          className={
+            notice.type === "error"
+              ? "alert-error mb-4"
+              : "mb-4 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm font-medium text-primary dark:text-accent"
+          }
+        >
+          {notice.type === "success" && <Ic n="check" s={16} />}
+          {notice.message}
+        </div>
+      )}
+
+      <div className="mb-4 grid grid-cols-3 gap-3 sm:gap-4">
+        {summary.map((item) => (
+          <div key={item.l} className="card p-4 text-center sm:p-5">
+            <p className="text-xs font-medium text-muted sm:text-[13px]">{item.l}</p>
+            <p className={`mt-1.5 text-2xl font-extrabold tracking-tight ${item.cls}`}>
+              <AnimatedCounter to={item.v} />
+            </p>
           </div>
         ))}
-        {accepted.length === 0 && (
-          <p style={{ fontSize: 13, color: theme.muted }}>No active accepted pickups.</p>
-        )}
       </div>
+
+      <div className="mb-4 grid gap-4 lg:grid-cols-2">
+        {chartData.length > 0 && (
+          <section className="card min-w-0 p-5" aria-label="Collection trend">
+            <h3 className="mb-4 font-semibold text-ink">
+              Collection trend{" "}
+              <span className="text-sm font-medium text-muted">({totalWeight.toFixed(1)} kg total)</span>
+            </h3>
+            <AreaChart data={chartData} labels={chartLabels} />
+          </section>
+        )}
+
+        <section className="card p-5" aria-label="Category distribution">
+          <h3 className="font-semibold text-ink">Category distribution</h3>
+          {Object.keys(categoryStats).length === 0 ? (
+            <p className="mt-4 text-sm text-muted">No collected data available yet.</p>
+          ) : (
+            <div className="mt-4 space-y-3.5">
+              {Object.entries(categoryStats).map(([cat, weight]) => {
+                const percentage = totalWeight > 0 ? (weight / totalWeight) * 100 : 0;
+                return (
+                  <div key={cat}>
+                    <div className="mb-1 flex justify-between text-[13px]">
+                      <span className="text-ink">{cat}</span>
+                      <span className="font-semibold text-ink">{weight.toFixed(1)} kg</span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-soft">
+                      <motion.div
+                        className="h-full rounded-full bg-gradient-to-r from-primary to-accent"
+                        initial={{ width: 0 }}
+                        animate={{ width: `${percentage}%` }}
+                        transition={{ duration: 0.7, ease: "easeOut" }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </div>
+
+      <section aria-label="Active requests">
+        <h3 className="mb-3 font-semibold text-ink">Active requests (to collect)</h3>
+        {accepted.length === 0 ? (
+          <div className="card p-6 text-center text-sm text-muted">
+            No active accepted pickups. Accept a job from Collection jobs to get started.
+          </div>
+        ) : (
+          <ul className="space-y-3">
+            {accepted.map((job) => (
+              <li key={job.id} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                <div className="min-w-0">
+                  <p className="flex flex-wrap items-center gap-2 font-semibold text-ink">
+                    {job.category_detail?.name || "Unassigned"}
+                    <Pill s={job.status} />
+                  </p>
+                  <p className="mt-1 flex items-start gap-1.5 text-[13px] text-muted">
+                    <span className="mt-0.5 shrink-0">
+                      <Ic n="location" s={13} />
+                    </span>
+                    <span className="break-words">{job.pickup_address || "No address provided"}</span>
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleViewLocation(job.latitude, job.longitude)}
+                    className="btn-outline px-3.5 py-2 text-[13px]"
+                  >
+                    <Ic n="map" s={15} /> Location
+                  </button>
+
+                  {collectingId === job.id ? (
+                    <>
+                      <label className="sr-only" htmlFor={`weight-${job.id}`}>
+                        Actual weight in kilograms
+                      </label>
+                      <input
+                        id={`weight-${job.id}`}
+                        type="number"
+                        step="0.1"
+                        min="0"
+                        inputMode="decimal"
+                        placeholder="kg"
+                        autoFocus
+                        className="input w-24 px-3 py-2"
+                        value={weightInput}
+                        onChange={(e) => setWeightInput(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleCollect(job.id)}
+                        disabled={saving}
+                        className="btn-primary px-4 py-2 text-[13px]"
+                      >
+                        {saving ? "Saving…" : "Save"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCollectingId(null);
+                          setWeightInput("");
+                        }}
+                        className="btn-ghost px-3 py-2 text-[13px]"
+                      >
+                        Cancel
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setCollectingId(job.id)}
+                      className="btn-primary px-4 py-2 text-[13px]"
+                    >
+                      Collect
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuthContext } from "../hooks/useAuthContext";
-import { useTheme } from "../hooks/useTheme";
 import { Ic } from "../components/ui/Icons";
 import { Logo } from "../components/ui/Logo";
 import { ThemeToggle } from "../components/ui/ThemeToggle";
@@ -34,7 +33,6 @@ const RECYCLER_ONLY_PAGES = ["recycler-overview", "recycler-history"];
 
 export default function Dashboard({ initialPage = null }) {
   const { user, logoutUser, loading } = useAuthContext();
-  const { dark } = useTheme();
   const navigate = useNavigate();
   const [page, setPage] = useState(initialPage);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -83,19 +81,6 @@ export default function Dashboard({ initialPage = null }) {
     return <Navigate to="/login" replace />;
   }
 
-  // Compatibility shim while inner pages migrate to Tailwind classes.
-  const theme = {
-    bg: dark ? "#0a1710" : "#f7fbf8",
-    sidebar: dark ? "#0f2016" : "#ffffff",
-    sidebarBorder: dark ? "#21392a" : "#dce9df",
-    card: dark ? "#0f2016" : "#ffffff",
-    border: dark ? "#21392a" : "#dce9df",
-    txt: dark ? "#ecf7ef" : "#0c1f14",
-    muted: dark ? "#a3bdae" : "#4f6b5b",
-    hover: dark ? "#16291d" : "#eef6f0",
-    active: dark ? "#123526" : "#d9f5e7",
-  };
-
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <Sidebar
@@ -140,22 +125,22 @@ export default function Dashboard({ initialPage = null }) {
               transition={{ duration: 0.2, ease: "easeOut" }}
             >
               {!isRecycler && effectivePage === "overview" && (
-                <Overview theme={theme} dark={dark} setPage={setPage} />
+                <Overview setPage={setPage} />
               )}
-              {!isRecycler && effectivePage === "pickup" && <Pickup theme={theme} dark={dark} />}
-              {!isRecycler && effectivePage === "map" && <MapView theme={theme} dark={dark} />}
+              {!isRecycler && effectivePage === "pickup" && <Pickup />}
+              {!isRecycler && effectivePage === "map" && <MapView />}
               {!isRecycler && effectivePage === "leaderboard" && (
-                <Leaderboard theme={theme} dark={dark} user={user} />
+                <Leaderboard user={user} />
               )}
               {isRecycler && effectivePage === "recycler-overview" && (
-                <RecyclerOverview theme={theme} dark={dark} />
+                <RecyclerOverview />
               )}
               {isRecycler && effectivePage === "recycler-history" && (
-                <RecyclerHistory theme={theme} dark={dark} />
+                <RecyclerHistory />
               )}
-              {effectivePage === "chat" && <Chat theme={theme} dark={dark} />}
-              {effectivePage === "notifications" && <Notifs theme={theme} />}
-              {effectivePage === "profile" && <Profile theme={theme} dark={dark} user={user} />}
+              {effectivePage === "chat" && <Chat />}
+              {effectivePage === "notifications" && <Notifs />}
+              {effectivePage === "profile" && <Profile user={user} />}
             </motion.div>
           </AnimatePresence>
         </main>

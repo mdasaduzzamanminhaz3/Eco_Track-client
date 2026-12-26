@@ -1,331 +1,315 @@
-import { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Ic } from "../../components/ui/Icons";
-import authApiClient from "../../services/auth-api-client"; 
+import authApiClient from "../../services/auth-api-client";
 
-export function Chat({ theme, dark, activePickupId }) {
-  const E = "#10B981";
-  const LIME = "#84CC16";
-  
-  const [rooms, setRooms] = useState([]); 
+function partnerOf(room, realUserId) {
+  const isCustomer = String(room.user?.id || room.user) === String(realUserId);
+  const partner = isCustomer ? room.recycler : room.user;
+  const fullName = `${partner?.first_name || ""} ${partner?.last_name || ""}`.trim();
+  return {
+    isCustomer,
+    partner,
+    name: fullName || partner?.email || (isCustomer ? "Recycler rider" : "Waste customer"),
+    email: partner?.email || "Not provided",
+  };
+}
+
+export function Chat({ activePickupId = null }) {
+  const [rooms, setRooms] = useState([]);
   const [selectedRoom, setSelectedRoom] = useState(activePickupId || null);
   const [msgs, setMsgs] = useState([]);
   const [input, setInput] = useState("");
-  const [isPartnerTyping, setIsPartnerTyping] = useState(false); // typing state
-  const [realUserId, setRealUserId] = useState(null); 
+  const [isPartnerTyping, setIsPartnerTyping] = useState(false);
+  const [realUserId, setRealUserId] = useState(null);
+  const [showConversation, setShowConversation] = useState(Boolean(activePickupId));
   const ws = useRef(null);
   const bottomRef = useRef(null);
-  const typingTimeoutRef = useRef(null); // typing timer tracking
+  const typingTimeoutRef = useRef(null);
 
-  // active chat room & current user real id load
+  // Load current user + active chat rooms once.
   useEffect(() => {
     const initChatData = async () => {
       try {
-        const userRes = await authApiClient.get("auth/users/me/"); 
-        if (userRes.data) {
-          const uId = userRes.data.id || userRes.data.pk;
-          setRealUserId(uId);
-        }
+        const userRes = await authApiClient.get("auth/users/me/");
+        if (userRes.data) setRealUserId(userRes.data.id || userRes.data.pk);
 
-        const res = await authApiClient.get("pickups/?chat=true"); 
-        const activeChats = res.data.filter(p => p.status === "ACCEPTED" || p.status === "COLLECTED");
+        const res = await authApiClient.get("pickups/?chat=true");
+        const activeChats = (Array.isArray(res.data) ? res.data : []).filter(
+          (p) => p.status === "ACCEPTED" || p.status === "COLLECTED",
+        );
         setRooms(activeChats);
-        
-        if (activePickupId) {
-          setSelectedRoom(activePickupId);
-        } else if (!selectedRoom && activeChats.length > 0) {
-          setSelectedRoom(activeChats[0].id);
-        }
+        setSelectedRoom((current) => current || activePickupId || activeChats[0]?.id || null);
       } catch (err) {
         console.error("Error initializing chat data:", err);
       }
     };
     initChatData();
-  }, [selectedRoom, activePickupId]);
+  }, [activePickupId]);
 
-  //  unique chat list 
-  const getUniqueRooms = () => {
-    const seenPartners = new Set();
-    const unique = [];
-
-    rooms.forEach(room => {
-      const currentIsCustomer = String(room.user?.id || room.user) === String(realUserId);
-      const partnerId = currentIsCustomer ? room.recycler?.id : room.user?.id;
-
-      if (partnerId && !seenPartners.has(partnerId)) {
-        seenPartners.add(partnerId);
-        unique.push(room);
-      }
+  // One conversation per partner.
+  const uniqueRooms = (() => {
+    const seen = new Set();
+    return rooms.filter((room) => {
+      const { partner } = partnerOf(room, realUserId);
+      const partnerId = partner?.id;
+      if (!partnerId || seen.has(partnerId)) return false;
+      seen.add(partnerId);
+      return true;
     });
-    return unique;
-  };
+  })();
 
-  const uniqueRooms = getUniqueRooms();
-
-  // prev history & live WebSocket connection
+  // Load history + open the live WebSocket for the selected room.
   useEffect(() => {
     if (!selectedRoom || !realUserId) return;
-
-    setIsPartnerTyping(false); // when room is change typing reset 
+    setIsPartnerTyping(false);
 
     const fetchMessages = async () => {
       try {
         const res = await authApiClient.get(`pickups/${selectedRoom}/messages/`);
-        const formattedMsgs = res.data.map(m => {
-          const msgSenderId = m.sender?.id || m.sender?.pk || m.sender;
-          return {
-            id: m.id,
-            from: String(msgSenderId) === String(realUserId) ? "me" : "r",
-            text: m.message,
-            time: new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-          };
-        });
-        setMsgs(formattedMsgs);
+        setMsgs(
+          (Array.isArray(res.data) ? res.data : []).map((m) => {
+            const senderId = m.sender?.id || m.sender?.pk || m.sender;
+            return {
+              id: m.id,
+              from: String(senderId) === String(realUserId) ? "me" : "r",
+              text: m.message,
+              time: new Date(m.created_at).toLocaleTimeString([], {
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+            };
+          }),
+        );
         setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 100);
       } catch (err) {
         console.error("Failed to load history:", err);
         setMsgs([]);
       }
     };
-    
     fetchMessages();
-    const isLocalhost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1";
-    // const wsScheme = isLocalhost? "ws":"wss";
-    // const wsHost = isLocalhost ? "localhost:8000" : "ecotrack-production-6bb8.up.railway.app";
 
     const wsUrl = `wss://ecotrack-production-6bb8.up.railway.app/ws/chat/${selectedRoom}/?user_id=${realUserId}`;
     ws.current = new WebSocket(wsUrl);
-
     ws.current.onmessage = (event) => {
       const data = JSON.parse(event.data);
-      
-      // if the typing event comes from backend
       if (data.typing !== undefined) {
         if (String(data.sender_id) !== String(realUserId)) {
           setIsPartnerTyping(data.typing);
         }
         return;
       }
-
-      // genaral message rendering
       const liveSenderId = data.sender_id || data.sender?.id;
-      const isMe = String(liveSenderId) === String(realUserId);
       const msgId = data.id || `live-${Date.now()}`;
-
       setMsgs((prev) => {
-        if (prev.some(m => String(m.id) === String(msgId))) return prev;
-        return [...prev, {
-          id: msgId,
-          from: isMe ? "me" : "r", 
-          text: data.message,
-          time: data.time || new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-        }];
+        if (prev.some((m) => String(m.id) === String(msgId))) return prev;
+        return [
+          ...prev,
+          {
+            id: msgId,
+            from: String(liveSenderId) === String(realUserId) ? "me" : "r",
+            text: data.message,
+            time:
+              data.time ||
+              new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+          },
+        ];
       });
-      
       setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
     };
 
     return () => {
-      if (ws.current) ws.current.close();
+      ws.current?.close();
     };
   }, [selectedRoom, realUserId]);
 
-  // typing signal handeler. when current user input typing
   const handleInputChange = (e) => {
     setInput(e.target.value);
-
-    if (ws.current && ws.current.readyState === WebSocket.OPEN) {
-      // sending signals to start typing from the backend
+    if (ws.current?.readyState === WebSocket.OPEN) {
       ws.current.send(JSON.stringify({ typing: true }));
-
-      // setting new timer by clearing old timer
       if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
-      
       typingTimeoutRef.current = setTimeout(() => {
-        if (ws.current && ws.current.readyState === WebSocket.OPEN) {
+        if (ws.current?.readyState === WebSocket.OPEN) {
           ws.current.send(JSON.stringify({ typing: false }));
         }
-      }, 2500); // after 2.5s typing is off 
+      }, 2500);
     }
   };
 
-  function send() {
-    if (!input.trim() || !ws.current || ws.current.readyState !== WebSocket.OPEN) return;
-
-    // after sending the message typing signal is off
+  const send = () => {
+    if (!input.trim() || ws.current?.readyState !== WebSocket.OPEN) return;
     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
     ws.current.send(JSON.stringify({ typing: false }));
-
     ws.current.send(JSON.stringify({ message: input }));
     setInput("");
   };
 
-  const currentRoomDetails = rooms.find(r => String(r.id) === String(selectedRoom));
-  const isCustomer = currentRoomDetails && String(currentRoomDetails.user?.id || currentRoomDetails.user) === String(realUserId);
+  const openRoom = (roomId) => {
+    setSelectedRoom(roomId);
+    setShowConversation(true);
+  };
 
-  let partnerName = "Chat Partner";
-  let partnerIdDisplay = "";
-
-  if (currentRoomDetails) {
-    if (isCustomer) {
-      const rName = `${currentRoomDetails.recycler?.first_name || ""} ${currentRoomDetails.recycler?.last_name || ""}`.trim();
-      partnerName = rName || currentRoomDetails.recycler?.email || "Recycler Rider";
-      partnerIdDisplay = currentRoomDetails.recycler?.id;
-    } else {
-      const uName = `${currentRoomDetails.user?.first_name || ""} ${currentRoomDetails.user?.last_name || ""}`.trim();
-      partnerName = uName || currentRoomDetails.user?.email || "Waste Customer";
-      partnerIdDisplay = currentRoomDetails.user?.id;
-    }
-  }
+  const currentRoom = rooms.find((r) => String(r.id) === String(selectedRoom));
+  const currentPartner = currentRoom ? partnerOf(currentRoom, realUserId) : null;
 
   return (
-    <div style={{ padding: 28, display: "flex", gap: 16, height: "calc(100vh - 56px)", maxHeight: 620 }}>
-      
-      {/*  unique message list directiory in the left side*/}
-      <div style={{ width: 240, flexShrink: 0, borderRadius: 16, background: theme.card, border: `1px solid ${theme.border}`, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-        <div style={{ padding: "14px 16px", fontWeight: 600, color: theme.txt, borderBottom: `1px solid ${theme.border}` }}>Messages</div>
-        <div style={{ overflowY: "auto", flex: 1 }}>
+    <div className="mx-auto grid h-[calc(100dvh-4rem)] max-w-6xl gap-4 p-4 sm:p-6 lg:grid-cols-[300px_1fr] lg:p-7">
+      {/* Conversation list */}
+      <section
+        className={`card min-h-0 flex-col overflow-hidden ${showConversation ? "hidden lg:flex" : "flex"}`}
+        aria-label="Conversations"
+      >
+        <h2 className="border-b border-line px-5 py-4 font-semibold text-ink">Messages</h2>
+        <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto">
           {uniqueRooms.map((room) => {
-            const currentIsCustomer = String(room.user?.id || room.user) === String(realUserId);
-            let chatPartnerName = "User";
-            let chatPartnerId = "";
-
-            if (currentIsCustomer) {
-              const rName = `${room.recycler?.first_name || ""} ${room.recycler?.last_name || ""}`.trim();
-              chatPartnerName = rName || room.recycler?.email || "Recycler Rider";
-              chatPartnerId = room.recycler?.id;
-            } else {
-              const uName = `${room.user?.first_name || ""} ${room.user?.last_name || ""}`.trim();
-              chatPartnerName = uName || room.user?.email || "Waste Customer";
-              chatPartnerId = room.user?.id;
-            }
-
+            const { isCustomer, name, email } = partnerOf(room, realUserId);
+            const active = String(selectedRoom) === String(room.id);
             return (
-              <div 
-                key={room.id} 
-                onClick={() => setSelectedRoom(room.id)}
-                style={{ display: "flex", alignItems: "center", gap: 10, padding: 12, cursor: "pointer", background: selectedRoom === room.id ? "rgba(16,185,129,0.07)" : "transparent", borderBottom: `1px solid ${theme.border}44` }}
-              >
-                <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg,${E}99,${LIME}66)`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: 13, color: "#fff", flexShrink: 0 }}>
-                  {currentIsCustomer ? "R" : "C"}
-                </div>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 2 }}>
-                    <span style={{ fontSize: 12, fontWeight: 600, color: theme.txt, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      {chatPartnerName}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 11, color: theme.muted, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                    {/* ID: {chatPartnerId ? chatPartnerId.toString().slice(0, 8) : "Assigned"}... */}
-                    Email: {currentIsCustomer ? room.recycler?.email || "Not Provided" : room.user?.email || "Not Provided"}
-                  </div>
-                </div>
-              </div>
+              <li key={room.id}>
+                <button
+                  type="button"
+                  onClick={() => openRoom(room.id)}
+                  aria-current={active ? "true" : undefined}
+                  className={`flex w-full cursor-pointer items-center gap-3 px-4 py-3.5 text-left transition-colors ${
+                    active ? "bg-accent-soft/70" : "hover:bg-soft"
+                  }`}
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-primary text-sm font-bold text-white">
+                    {isCustomer ? "R" : "C"}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-ink">{name}</span>
+                    <span className="block truncate text-xs text-muted">{email}</span>
+                  </span>
+                </button>
+              </li>
             );
           })}
           {uniqueRooms.length === 0 && (
-            <p style={{ padding: 16, fontSize: 12, color: theme.muted, textAlign: "center" }}>No active chats.</p>
+            <li className="px-5 py-10 text-center text-sm text-muted">
+              No active chats yet. Chats open once a pickup is accepted.
+            </li>
           )}
-        </div>
-      </div>
+        </ul>
+      </section>
 
-      {/* active window in right side) */}
-      <div style={{ flex: 1, borderRadius: 16, background: theme.card, border: `1px solid ${theme.border}`, display: "flex", flexDirection: "column", overflow: "hidden" }}>
-        {selectedRoom ? (
+      {/* Active conversation */}
+      <section
+        className={`card min-h-0 flex-col overflow-hidden ${showConversation ? "flex" : "hidden lg:flex"}`}
+        aria-label="Active conversation"
+      >
+        {selectedRoom && currentPartner ? (
           <>
-            <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 18px", borderBottom: `1px solid ${theme.border}` }}>
-              <div style={{ position: "relative" }}>
-                <div style={{ width: 36, height: 36, borderRadius: "50%", background: `linear-gradient(135deg,${E},${LIME})`, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, color: "#fff" }}>
-                  {partnerName ? partnerName[0].toUpperCase() : "P"}
-                </div>
-                <div style={{ position: "absolute", bottom: 0, right: 0, width: 10, height: 10, borderRadius: "50%", background: E, border: `2px solid ${theme.card}` }} />
-              </div>
-              <div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: theme.txt }}>{partnerName}</div>
-                <div style={{ fontSize: 11, color: E }}>
-                  {/* ID: {partnerIdDisplay ? partnerIdDisplay.toString().slice(0, 8) : "Loading"}... */}
-                </div>
+            <div className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-5">
+              <button
+                type="button"
+                onClick={() => setShowConversation(false)}
+                aria-label="Back to conversations"
+                className="icon-btn h-9 w-9 lg:hidden"
+              >
+                <Ic n="chevron-left" s={17} />
+              </button>
+              <span className="relative shrink-0">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-accent to-primary font-bold text-white">
+                  {currentPartner.name[0]?.toUpperCase() || "P"}
+                </span>
+                <span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-surface bg-accent" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-ink">{currentPartner.name}</p>
+                <p className="truncate text-xs text-muted">
+                  {isPartnerTyping ? "Typing…" : currentPartner.email}
+                </p>
               </div>
             </div>
 
-            {/* message screen area */}
-            <div style={{ flex: 1, overflow: "auto", padding: 18, display: "flex", flexDirection: "column", gap: 10 }}>
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
               {msgs.map((m) => (
-                <motion.div key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-                  style={{ display: "flex", justifyContent: m.from === "me" ? "flex-end" : "flex-start" }}>
-                  <div>
-                    <div style={{ maxWidth: 280, padding: "9px 14px", borderRadius: m.from === "me" ? "14px 14px 4px 14px" : "14px 14px 14px 4px", background: m.from === "me" ? E : dark ? "rgba(255,255,255,0.07)" : "#f3f4f6", color: m.from === "me" ? "#fff" : theme.txt, fontSize: 13 }}>
+                <motion.div
+                  key={m.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                  className={`flex ${m.from === "me" ? "justify-end" : "justify-start"}`}
+                >
+                  <div className="max-w-[80%] sm:max-w-[65%]">
+                    <p
+                      className={`px-3.5 py-2.5 text-sm break-words ${
+                        m.from === "me"
+                          ? "rounded-2xl rounded-br-md bg-primary text-white"
+                          : "rounded-2xl rounded-bl-md bg-soft text-ink"
+                      }`}
+                    >
                       {m.text}
-                    </div>
-                    <div style={{ fontSize: 10, color: theme.muted, marginTop: 4, textAlign: m.from === "me" ? "right" : "left" }}>{m.time}</div>
+                    </p>
+                    <p
+                      className={`mt-1 text-[10px] text-muted ${m.from === "me" ? "text-right" : ""}`}
+                    >
+                      {m.time}
+                    </p>
                   </div>
                 </motion.div>
               ))}
-              
-              {/* 3 dot bouncing typing animation like messenger */}
+
               <AnimatePresence>
                 {isPartnerTyping && (
-                  <motion.div 
-                    initial={{ opacity: 0, scale: 0.9, y: 5 }} 
-                    animate={{ opacity: 1, scale: 1, y: 0 }} 
-                    exit={{ opacity: 0, scale: 0.9, y: 5 }}
-                    style={{ display: "flex", justifyContent: "flex-start", marginTop: 4, marginBottom: 4 }}
+                  <motion.div
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 4 }}
+                    className="flex justify-start"
+                    aria-label="Partner is typing"
                   >
-                    <div style={{ 
-                      padding: "12px 16px", 
-                      borderRadius: "18px 18px 18px 4px", 
-                      background: dark ? "rgba(255,255,255,0.08)" : "#e5e7eb", 
-                      display: "flex", 
-                      alignItems: "center", 
-                      gap: 4,
-                      width: "fit-content"
-                    }}>
+                    <span className="flex items-center gap-1 rounded-2xl rounded-bl-md bg-soft px-3.5 py-3">
                       {[0, 1, 2].map((index) => (
                         <motion.span
                           key={index}
-                          animate={{ y: ["0px", "-6px", "0px"] }}
-                          transition={{
-                            duration: 0.6,
-                            repeat: Infinity,
-                            ease: "easeInOut",
-                            delay: index * 0.15,
-                          }}
-                          style={{
-                            width: 7,
-                            height: 7,
-                            borderRadius: "50%",
-                            background: dark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.4)",
-                            display: "inline-block"
-                          }}
+                          animate={{ y: [0, -4, 0] }}
+                          transition={{ duration: 0.6, repeat: Infinity, delay: index * 0.15 }}
+                          className="h-1.5 w-1.5 rounded-full bg-muted"
                         />
                       ))}
-                    </div>
+                    </span>
                   </motion.div>
                 )}
               </AnimatePresence>
-
               <div ref={bottomRef} />
             </div>
 
-            {/* input fieldbar */}
-            <div style={{ padding: 14, borderTop: `1px solid ${theme.border}`, display: "flex", gap: 8 }}>
-              <input value={input} onChange={handleInputChange} onKeyDown={e => e.key === "Enter" && send()}
+            <div className="flex gap-2 border-t border-line p-3 sm:p-4">
+              <label htmlFor="chat-input" className="sr-only">
+                Type a message
+              </label>
+              <input
+                id="chat-input"
+                value={input}
+                onChange={handleInputChange}
+                onKeyDown={(e) => e.key === "Enter" && send()}
                 placeholder="Type a message…"
-                style={{ flex: 1, padding: "9px 14px", borderRadius: 10, fontSize: 13, background: dark ? "rgba(255,255,255,0.06)" : "#f9fafb", border: `1px solid ${theme.border}`, color: theme.txt, outline: "none" }}
-                onFocus={e => e.target.style.borderColor = E}
-                onBlur={e => e.target.style.borderColor = theme.border} />
-              <motion.button onClick={send} style={{ padding: "9px 14px", borderRadius: 10, background: E, border: "none", cursor: "pointer" }}
-                whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}>
+                className="input min-w-0 flex-1"
+              />
+              <button
+                type="button"
+                onClick={send}
+                disabled={!input.trim()}
+                aria-label="Send message"
+                className="btn-primary shrink-0 px-4"
+              >
                 <Ic n="send" s={16} c="#fff" />
-              </motion.button>
+              </button>
             </div>
           </>
         ) : (
-          <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: theme.muted }}>
-            Select an active pickup request to start talking.
+          <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
+              <Ic n="chat" s={22} />
+            </span>
+            <p className="mt-3 max-w-xs text-sm text-muted">
+              Select an active pickup request to start talking.
+            </p>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

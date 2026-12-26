@@ -1,163 +1,200 @@
-import  { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import authApiClient from "../../services/auth-api-client";
 import PickupMap from "./PickupMap";
+import { PageHeader } from "../../components/ui/PageHeader";
+import { Ic } from "../../components/ui/Icons";
 
-// ১. মডার্ন রিলেটিভ টাইম ফরম্যাটার (যেমন: 5 mins ago, 2 days ago)
 const formatRelativeTime = (dateString) => {
   if (!dateString) return "";
   const date = new Date(dateString);
-  const now = new Date();
-  const diffInSeconds = Math.floor((now - date) / 1000);
-
+  const diffInSeconds = Math.floor((Date.now() - date) / 1000);
   if (diffInSeconds < 60) return "Just now";
-
   const diffInMinutes = Math.floor(diffInSeconds / 60);
   if (diffInMinutes < 60) return `${diffInMinutes} mins ago`;
-
   const diffInHours = Math.floor(diffInMinutes / 60);
   if (diffInHours < 24) return `${diffInHours} hours ago`;
-
   const diffInDays = Math.floor(diffInHours / 24);
   if (diffInDays === 1) return "Yesterday";
-  
   return date.toLocaleDateString("en-US", { day: "numeric", month: "short" });
 };
 
-const RecyclerOverview = ({ theme, dark }) => {
-  const [requests, setRequests] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [selectedJob, setSelectedJob] = useState(null);
+const customerNameOf = (job) =>
+  job.user?.first_name
+    ? `${job.user.first_name} ${job.user.last_name || ""}`.trim()
+    : job.user?.email || "Anonymous user";
 
-  const fetchJobs = async (isMounted = true) => {
+const RecyclerOverview = () => {
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [selectedJob, setSelectedJob] = useState(null);
+  const [acceptingId, setAcceptingId] = useState(null);
+
+  const fetchJobs = useCallback(async () => {
+    setLoading(true);
+    setError(null);
     try {
-      if (isMounted) setLoading(true);
-      setError(null);
       const res = await authApiClient.get("pickups/");
-      if (isMounted) setRequests(res.data);
+      setRequests(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
       console.error("Error fetching jobs:", err);
-      if (isMounted) setError("Failed to fetch pickup requests.");
+      setError("Failed to fetch pickup requests.");
     } finally {
-      if (isMounted) setLoading(false);
+      setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    let isMounted = true;
-    fetchJobs(isMounted);
-    return () => { isMounted = false; };
   }, []);
 
-const handleAcceptJob = async (jobId) => {
+  useEffect(() => {
+    fetchJobs();
+  }, [fetchJobs]);
+
+  const handleAcceptJob = async (jobId) => {
+    setAcceptingId(jobId);
+    setNotice(null);
     try {
-      // 🎯 কাস্টম অ্যাকশন এন্ডপয়েন্ট '/accept/' এবং মেথড 'post' ব্যবহার করা হয়েছে
       await authApiClient.post(`pickups/${jobId}/accept/`);
-      alert("Job Accepted Successfully!");
-      
-      // লিস্ট থেকে ওটা রিমুভ করে রিফ্রেশ করার জন্য
-      fetchJobs(); 
+      setNotice({ type: "success", message: "Job accepted successfully." });
+      await fetchJobs();
     } catch (err) {
       console.error("Accept error:", err);
-      const errorMsg = err.response?.data?.error || "Failed to accept the job.";
-      alert(errorMsg);
+      setNotice({
+        type: "error",
+        message: err.response?.data?.error || "Failed to accept the job.",
+      });
+    } finally {
+      setAcceptingId(null);
     }
   };
 
-  return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <div className="flex justify-between items-center mb-6">
-        <div>
-          <h2 style={{ color: theme.txt }} className="text-2xl font-bold">Recycler Dashboard</h2>
-          <p style={{ color: theme.muted }} className="text-sm">Manage and view available waste pickup requests.</p>
-        </div>
-      </div>
+  const pendingJobs = requests.filter((job) => job.status?.toUpperCase() === "PENDING");
 
-      {loading && <div style={{ color: theme.txt }} className="text-center py-10">Loading...</div>}
-      
-      {!loading && !error && requests.filter(j => j.status?.toUpperCase() === "PENDING").length === 0 ? (
-        <div style={{ color: theme.muted, borderColor: theme.sidebarBorder }} className="text-center py-16 border-2 border-dashed rounded-2xl">
-          No active pickup requests available.
+  return (
+    <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-7">
+      <PageHeader
+        title="Collection jobs"
+        subtitle="Manage and view available waste pickup requests."
+      />
+
+      {notice && (
+        <div
+          role={notice.type === "error" ? "alert" : "status"}
+          className={
+            notice.type === "error"
+              ? "alert-error mb-4"
+              : "mb-4 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm font-medium text-primary dark:text-accent"
+          }
+        >
+          {notice.type === "success" && <Ic n="check" s={16} />}
+          {notice.message}
+        </div>
+      )}
+
+      {loading ? (
+        <div className="card p-10 text-center text-sm text-muted" role="status">
+          Loading pickup requests…
+        </div>
+      ) : error ? (
+        <div className="card p-10 text-center">
+          <p className="text-sm text-danger" role="alert">
+            {error}
+          </p>
+          <button type="button" onClick={fetchJobs} className="btn-outline mt-4">
+            Try again
+          </button>
+        </div>
+      ) : pendingJobs.length === 0 ? (
+        <div className="rounded-2xl border-2 border-dashed border-line bg-surface px-6 py-14 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
+            <Ic n="package" s={22} />
+          </span>
+          <p className="mt-3 text-sm font-medium text-muted">
+            No active pickup requests available right now.
+          </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {requests
-            .filter((job) => job.status?.toUpperCase() === "PENDING")
-            .map((job) => {
-              const wasteType = job.category_detail?.name || "General Waste";
-              
-              // কাস্টমারের নাম সেট করার লজিক (ফার্স্ট ও লাস্ট নেম না থাকলে ইমেইল দেখাবে)
-              const customerName = job.user?.first_name 
-                ? `${job.user.first_name} ${job.user.last_name || ""}`.trim() 
-                : (job.user?.email || "Anonymous User");
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {pendingJobs.map((job) => (
+            <article key={job.id} className="card flex flex-col p-5 transition-shadow hover:shadow-md">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <span className="rounded-md bg-accent-soft px-2.5 py-1 text-[11px] font-bold tracking-wide text-primary uppercase dark:text-accent">
+                  {job.category_detail?.name || "General waste"}
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted">
+                  <Ic n="clock" s={12} /> {formatRelativeTime(job.created_at)}
+                </span>
+              </div>
 
-              return (
-                <div
-                  key={job.id}
-                  style={{ 
-                    backgroundColor: dark ? "#132016" : "#F0FDF4",
-                    border: `1px solid ${dark ? "#166534" : "#DCFCE7"}`
-                  }}
-                  className="rounded-2xl p-5 shadow-sm transition flex flex-col justify-between hover:shadow-md"
+              <h3 className="truncate text-[15px] font-bold text-ink">{customerNameOf(job)}</h3>
+              <p className="mt-1.5 flex items-start gap-1.5 text-sm text-muted">
+                <span className="mt-0.5 shrink-0">
+                  <Ic n="location" s={14} />
+                </span>
+                <span className="break-words">{job.pickup_address || "No address provided"}</span>
+              </p>
+              {job.estimated_weight ? (
+                <p className="mt-2 text-[13px] font-medium text-ink">
+                  Est. weight: {job.estimated_weight} kg
+                </p>
+              ) : null}
+
+              <div className="min-h-4 flex-1" />
+              <div className="flex gap-2 border-t border-line pt-4">
+                <button
+                  type="button"
+                  onClick={() => setSelectedJob(job)}
+                  className="btn-outline flex-1 px-3 py-2.5 text-[13px]"
                 >
-                  <div>
-                    <div className="flex justify-between items-center mb-3">
-                      <span className="bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300 text-xs font-semibold px-2.5 py-1 rounded-md uppercase">
-                        {wasteType}
-                      </span>
-                      
-                      {/* 🕒 পরিবর্তন ১: এখানে রিকোয়েস্ট তৈরি হওয়ার সময় (Relative Time) দেখানো হচ্ছে */}
-                      <span style={{ color: theme.muted }} className="text-xs font-medium flex items-center gap-1">
-                         {formatRelativeTime(job.created_at)}
-                      </span>
-                    </div>
-
-                    {/* 👤 পরিবর্তন ২: এখানে কাস্টমারের নাম রেন্ডার করা হয়েছে */}
-                    <h3 style={{ color: theme.txt }} className="font-bold text-base mb-1 truncate">
-                      {customerName}
-                    </h3>
-                    
-                    <p style={{ color: theme.muted }} className="text-sm mb-4">📍 {job.pickup_address || "No address"}</p>
-                  </div>
-
-                  <div className="flex gap-2 border-t pt-4" style={{ borderColor: dark ? "#166534" : "#DCFCE7" }}>
-                    <button
-                      onClick={() => setSelectedJob(job)}
-                      style={{ backgroundColor: dark ? "#1c4a2e" : "#e5e7eb", color: theme.txt }}
-                      className="flex-1 font-semibold py-2.5 px-3 rounded-xl text-xs transition hover:opacity-90"
-                    >
-                       View Location
-                    </button>
-                    <button
-                      onClick={() => handleAcceptJob(job.id)}
-                      style={{ backgroundColor: "#10B981", color: "#fff" }}
-                      className="flex-1 font-semibold py-2.5 px-3 rounded-xl text-xs transition hover:bg-emerald-600"
-                    >
-                      Accept Job
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+                  <Ic n="map" s={15} /> View location
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAcceptJob(job.id)}
+                  disabled={acceptingId === job.id}
+                  className="btn-primary flex-1 px-3 py-2.5 text-[13px]"
+                >
+                  {acceptingId === job.id ? "Accepting…" : "Accept job"}
+                </button>
+              </div>
+            </article>
+          ))}
         </div>
       )}
 
       {selectedJob && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[50] p-4">
-          <div style={{ backgroundColor: dark ? "#0E1F12" : "#ffffff" }} className="w-full max-w-4xl h-[80vh] rounded-3xl p-6 relative flex flex-col shadow-2xl">
-            <button 
-              onClick={() => setSelectedJob(null)} 
-              style={{ color: theme.txt }}
-              className="absolute top-4 right-4 font-bold text-xl p-2 rounded-full hover:bg-gray-500/10"
-            >
-              ✕
-            </button>
-            <div className="flex-1 overflow-hidden rounded-2xl mt-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Pickup location"
+          onClick={() => setSelectedJob(null)}
+        >
+          <div
+            className="flex h-[82dvh] w-full max-w-4xl flex-col rounded-3xl bg-surface p-4 shadow-2xl sm:p-5"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <h3 className="truncate font-bold text-ink">{customerNameOf(selectedJob)}</h3>
+                <p className="truncate text-[13px] text-muted">
+                  {selectedJob.pickup_address || "Pickup location"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedJob(null)}
+                aria-label="Close map"
+                className="icon-btn"
+              >
+                <Ic n="x" s={17} />
+              </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-hidden rounded-2xl border border-line">
               <PickupMap
-                pickupLat={selectedJob.latitude} 
-                pickupLng={selectedJob.longitude} 
+                pickupLat={selectedJob.latitude}
+                pickupLng={selectedJob.longitude}
                 pickupAddress={selectedJob.pickup_address}
-                customerName={selectedJob.user?.first_name ? `${selectedJob.user.first_name} ${selectedJob.user.last_name || ""}`.trim() : selectedJob.user?.email}
+                customerName={customerNameOf(selectedJob)}
               />
             </div>
           </div>

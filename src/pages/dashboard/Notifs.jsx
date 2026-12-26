@@ -1,73 +1,120 @@
+import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { useEffect, useState } from "react";
 import authApiClient from "../../services/auth-api-client";
-import { useNavigate } from "react-router-dom";
+import { PageHeader } from "../../components/ui/PageHeader";
+import { Ic } from "../../components/ui/Icons";
 
-export function Notifs({ theme }) {
-  const E = "#10B981";
-  const [notifications,setNotifications] = useState([]);
-const fetchNotifications = async () => {
-    try{
-      const res =await authApiClient.get('notifications/');
-      setNotifications(res.data)
-      // console.log(res.data);
-    }catch(error){
-      console.log("Error fetching notifications:", error);
+const TYPE_ICONS = {
+  NEW_REQUEST: "package",
+  POINTS_EARNED: "trophy",
+  PICKUP_ACCEPTED: "check",
+  PICKUP_COLLECTED: "recycle",
+};
+
+function formatTime(notification) {
+  if (notification.time) return notification.time;
+  const raw = notification.created_at;
+  if (!raw) return "";
+  const date = new Date(raw);
+  const diffMinutes = Math.floor((Date.now() - date) / 60000);
+  if (diffMinutes < 1) return "Just now";
+  if (diffMinutes < 60) return `${diffMinutes}m ago`;
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  return date.toLocaleDateString("en-US", { day: "numeric", month: "short" });
+}
+
+export function Notifs() {
+  const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [marking, setMarking] = useState(false);
+
+  const fetchNotifications = useCallback(async () => {
+    try {
+      const res = await authApiClient.get("notifications/");
+      setNotifications(Array.isArray(res.data) ? res.data : []);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+    } finally {
+      setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchNotifications();
-  },[])
+  }, [fetchNotifications]);
 
   const markAllRead = async () => {
-    const res = authApiClient.patch('notifications/mark_all_as_read/')
-    console.log("mark all read data:", res.data);
-    fetchNotifications()
-  }
+    setMarking(true);
+    try {
+      await authApiClient.patch("notifications/mark_all_as_read/");
+      await fetchNotifications();
+    } catch (error) {
+      console.error("Error marking notifications as read:", error);
+    } finally {
+      setMarking(false);
+    }
+  };
 
-
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
 
   return (
-    <div style={{ padding: 28, maxWidth: 640 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 24 }}>
-        <div>
-          <h1 style={{ fontSize: 24, fontWeight: 700, color: theme.txt, marginBottom: 3 }}>Notifications</h1>
-          <span style={{ fontSize: 13, color: theme.muted }}>
-            {notifications.filter(n => !n.is_read).length} unread
-          </span>
+    <div className="mx-auto max-w-3xl p-4 sm:p-6 lg:p-7">
+      <PageHeader
+        title="Notifications"
+        subtitle={`${unreadCount} unread`}
+        action={
+          <button
+            type="button"
+            onClick={markAllRead}
+            disabled={marking || unreadCount === 0}
+            className="btn-outline px-4 py-2 text-[13px]"
+          >
+            {marking ? "Marking…" : "Mark all read"}
+          </button>
+        }
+      />
+
+      {loading ? (
+        <div className="card p-10 text-center text-sm text-muted" role="status">
+          Loading notifications…
         </div>
-        <button onClick={markAllRead} style={{ fontSize: 12, padding: "6px 14px", borderRadius: 8, background: "transparent", border: `1px solid ${theme.border}`, color: theme.muted, cursor: "pointer" }}>Mark all read</button>
-      </div>
-
-{notifications.length === 0 && (
-  <div style={{ textAlign: "center", padding: 40, color: theme.muted }}>
-    No new notifications
-  </div>
-)}
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {notifications.map((n,i) => (
-          <motion.div key={n.id} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.07 }}
-            style={{ 
-              display: "flex", gap: 14, padding: 16, borderRadius: 14, 
-              background: theme.card, 
-              border: `1px solid ${!n.is_read ? "rgba(16,185,129,0.3)" : theme.border}` 
-            }}>
-            <div style={{ fontSize: 24, marginTop: 2 }}>{n.notification_type === 'NEW_REQUEST' ? '📦' : n.notification_type === 'POINTS_EARNED' ? '💰' : '🔔'}</div>
-            <div style={{ flex: 1 }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                <div style={{ fontSize: 14, fontWeight: 600, color: theme.txt }}>{n.title}</div>
-                <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0, marginLeft: 12 }}>
-                  <span style={{ fontSize: 11, color: theme.muted }}>{n.time}</span>
-                  {!n.is_read && <div style={{ width: 8, height: 8, borderRadius: "50%", background: E }} />}
+      ) : notifications.length === 0 ? (
+        <div className="card p-10 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
+            <Ic n="bell" s={22} />
+          </span>
+          <p className="mt-3 text-sm text-muted">No new notifications.</p>
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {notifications.map((n, i) => (
+            <motion.li
+              key={n.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: Math.min(i, 8) * 0.05, duration: 0.3, ease: "easeOut" }}
+              className={`card flex gap-3.5 p-4 sm:p-5 ${!n.is_read ? "border-accent/40" : ""}`}
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
+                <Ic n={TYPE_ICONS[n.notification_type] || "bell"} s={18} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="text-sm font-semibold break-words text-ink">{n.title}</p>
+                  <span className="flex shrink-0 items-center gap-2">
+                    <span className="text-[11px] whitespace-nowrap text-muted">{formatTime(n)}</span>
+                    {!n.is_read && (
+                      <span className="h-2 w-2 rounded-full bg-accent" aria-label="Unread" />
+                    )}
+                  </span>
                 </div>
+                <p className="mt-1 text-[13px] leading-relaxed break-words text-muted">{n.message}</p>
               </div>
-              <p style={{ fontSize: 12, color: theme.muted, marginTop: 4, lineHeight: 1.5 }}>{n.message}</p>
-            </div>
-          </motion.div>
-        ))}
-      </div>
+            </motion.li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
