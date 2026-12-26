@@ -4,6 +4,7 @@ import { asList } from "../../services/api-utils";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { SkeletonCards } from "../../components/ui/Skeleton";
 import { Ic } from "../../components/ui/Icons";
+import { formatSchedule } from "../../services/schedule-utils";
 
 const formatRelativeTime = (dateString) => {
   if (!dateString) return "";
@@ -172,6 +173,9 @@ const RecyclerOverview = ({ user }) => {
                   Est. {job.estimated_weight} kg
                 </p>
               ) : null}
+              <p className="mt-2 flex items-center gap-1.5 text-[13px] font-semibold text-ink">
+                <Ic n="clock" s={14} /> {formatSchedule(job)}
+              </p>
 
               <div className="min-h-4 flex-1" />
               <div className="flex gap-2 border-t border-line pt-4">

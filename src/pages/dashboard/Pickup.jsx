@@ -6,8 +6,9 @@ import authApiClient from "../../services/auth-api-client";
 import { asList, dedupeCategories } from "../../services/api-utils";
 import { CategoryIcon } from "../../components/ui/Visuals";
 import { SkeletonBlock, SkeletonRegion } from "../../components/ui/Skeleton";
+import { SCHEDULE_SLOTS, formatSchedule, todayISO } from "../../services/schedule-utils";
 
-const STEPS = ["Category", "Details", "Location", "Review"];
+const STEPS = ["Category", "Details", "Location", "Schedule", "Review"];
 
 export function Pickup({ setPage }) {
   const [step, setStep] = useState(1);
@@ -24,6 +25,8 @@ export function Pickup({ setPage }) {
     location: "",
     lat: "",
     lng: "",
+    scheduledDate: "",
+    scheduledSlot: "",
   });
 
   const [categoriesFailed, setCategoriesFailed] = useState(false);
@@ -96,6 +99,17 @@ export function Pickup({ setPage }) {
       setStep(3);
       return;
     }
+    const { scheduledDate, scheduledSlot } = formData;
+    if (Boolean(scheduledDate) !== Boolean(scheduledSlot)) {
+      setError("Pick both a date and a time slot, or choose Flexible.");
+      setStep(4);
+      return;
+    }
+    if (scheduledDate && scheduledDate < todayISO()) {
+      setError("That date has already passed. Pick today or a later date.");
+      setStep(4);
+      return;
+    }
     const hasLat = formData.lat !== "";
     const hasLng = formData.lng !== "";
     if (hasLat !== hasLng) {
@@ -110,6 +124,8 @@ export function Pickup({ setPage }) {
         estimated_weight: weight,
         pickup_address: formData.location.trim(),
         notes: formData.notes.trim(),
+        scheduled_date: scheduledDate || null,
+        scheduled_slot: scheduledSlot || "",
         ...(hasLat
           ? {
               latitude: parseFloat(formData.lat).toFixed(6),
@@ -133,6 +149,13 @@ export function Pickup({ setPage }) {
       setSubmitting(false);
     }
   };
+
+  const scheduleFlexible = !formData.scheduledDate && !formData.scheduledSlot;
+  const schedulePast =
+    Boolean(formData.scheduledDate) && formData.scheduledDate < todayISO();
+  const schedulePartial =
+    Boolean(formData.scheduledDate) !== Boolean(formData.scheduledSlot);
+  const scheduleValid = scheduleFlexible || (!schedulePast && !schedulePartial);
 
   const selectedCategory = categories.find((c) => c.id === cat);
   const estimatedPoints = selectedCategory
@@ -169,7 +192,7 @@ export function Pickup({ setPage }) {
                 setDone(false);
                 setStep(1);
                 setCat("");
-                setFormData({ weight: "", notes: "", location: "", lat: "", lng: "" });
+                setFormData({ weight: "", notes: "", location: "", lat: "", lng: "", scheduledDate: "", scheduledSlot: "" });
               }}
               className="btn-outline w-full"
             >
@@ -207,7 +230,7 @@ export function Pickup({ setPage }) {
                     {state === "done" ? <Ic n="check" s={14} /> : n}
                   </span>
                   <span
-                    className={`text-[11px] font-medium whitespace-nowrap ${
+                    className={`text-[10px] font-medium whitespace-nowrap sm:text-[11px] ${
                       state === "current" ? "font-semibold text-ink" : "text-muted"
                     }`}
                   >
@@ -437,9 +460,140 @@ export function Pickup({ setPage }) {
             </motion.section>
           )}
 
+
           {step === 4 && (
             <motion.section
               key="s4"
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -16 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="card space-y-4 p-5 sm:p-6"
+            >
+              <div>
+                <h3 className="text-[17px] font-bold text-ink">When should we come?</h3>
+                <p className="mt-1 text-sm text-muted">
+                  Pick a date and time slot, or stay flexible and agree on a
+                  time in chat after a recycler accepts.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                aria-pressed={scheduleFlexible}
+                onClick={() =>
+                  setFormData({ ...formData, scheduledDate: "", scheduledSlot: "" })
+                }
+                className={`flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-md border p-4 text-left transition-colors ${
+                  scheduleFlexible
+                    ? "border-accent bg-accent-soft"
+                    : "border-line bg-surface hover:border-ink/40"
+                }`}
+              >
+                <span className={scheduleFlexible ? "text-accent" : "text-primary"}>
+                  <Ic n="clock" s={20} />
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold text-ink">
+                    Flexible / no preference
+                  </span>
+                  <span className="block text-xs text-muted">
+                    Any day works — we will arrange it in chat.
+                  </span>
+                </span>
+                {scheduleFlexible && (
+                  <span className="ml-auto text-accent">
+                    <Ic n="check" s={18} />
+                  </span>
+                )}
+              </button>
+
+              <div>
+                <label htmlFor="pickup-date" className="label">
+                  Pickup date
+                </label>
+                <input
+                  id="pickup-date"
+                  type="date"
+                  min={todayISO()}
+                  className="input"
+                  value={formData.scheduledDate}
+                  aria-invalid={schedulePast}
+                  onChange={(e) =>
+                    setFormData({ ...formData, scheduledDate: e.target.value })
+                  }
+                />
+                {schedulePast && (
+                  <span className="field-error" role="alert">
+                    That date has already passed. Pick today or a later date.
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <span className="label" id="pickup-slot-label">
+                  Time slot
+                </span>
+                <div
+                  className="grid grid-cols-3 gap-2.5"
+                  role="group"
+                  aria-labelledby="pickup-slot-label"
+                >
+                  {SCHEDULE_SLOTS.map((slot) => {
+                    const selected = formData.scheduledSlot === slot.value;
+                    return (
+                      <button
+                        key={slot.value}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() =>
+                          setFormData({
+                            ...formData,
+                            scheduledSlot: selected ? "" : slot.value,
+                          })
+                        }
+                        className={`min-h-14 cursor-pointer rounded-md border px-2 py-3 text-center transition-colors ${
+                          selected
+                            ? "border-accent bg-accent-soft"
+                            : "border-line bg-surface hover:border-ink/40"
+                        }`}
+                      >
+                        <span className="block text-[13px] font-semibold text-ink">
+                          {slot.label}
+                        </span>
+                        <span className="num mt-0.5 block text-[11px] text-muted">
+                          {slot.range}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {schedulePartial && !schedulePast && (
+                  <span className="field-error" role="alert">
+                    Pick both a date and a time slot, or choose Flexible above.
+                  </span>
+                )}
+              </div>
+
+              <div className="flex gap-3 pt-1">
+                <button type="button" onClick={() => setStep(3)} className="btn-outline flex-1">
+                  Back
+                </button>
+                <button
+                  type="button"
+                  disabled={!scheduleValid}
+                  onClick={() => setStep(5)}
+                  className="btn-primary flex-1"
+                >
+                  Continue
+                </button>
+              </div>
+            </motion.section>
+          )}
+
+          {step === 5 && (
+            <motion.section
+              key="s5"
               initial={{ opacity: 0, x: 16 }}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: -16 }}
@@ -456,6 +610,13 @@ export function Pickup({ setPage }) {
                     "Coordinates",
                     formData.lat ? "Shared after acceptance" : "Not provided",
                   ],
+                  [
+                    "Schedule",
+                    formatSchedule({
+                      scheduled_date: formData.scheduledDate || null,
+                      scheduled_slot: formData.scheduledSlot,
+                    }),
+                  ],
                   ...(formData.notes ? [["Notes", formData.notes]] : []),
                   ["Status", "Pending"],
                 ].map(([label, value]) => (
@@ -470,7 +631,7 @@ export function Pickup({ setPage }) {
                 You'll earn approximately +{estimatedPoints.toFixed(0)} Green Points
               </p>
               <div className="mt-5 flex gap-3">
-                <button type="button" onClick={() => setStep(3)} className="btn-outline flex-1">
+                <button type="button" onClick={() => setStep(4)} className="btn-outline flex-1">
                   Back
                 </button>
                 <button

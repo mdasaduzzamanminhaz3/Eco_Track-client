@@ -7,6 +7,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { Ic } from "../../components/ui/Icons";
 import Pill from "./Pill";
 import { SkeletonRows, SkeletonStats } from "../../components/ui/Skeleton";
+import { formatSchedule } from "../../services/schedule-utils";
 
 export function RecyclerHistory() {
   const [history, setHistory] = useState([]);
@@ -235,6 +236,9 @@ export function RecyclerHistory() {
                       <Ic n="location" s={13} />
                     </span>
                     <span className="break-words">{job.pickup_address || "No address provided"}</span>
+                  </p>
+                  <p className="mt-1 flex items-center gap-1.5 text-[13px] font-semibold text-ink">
+                    <Ic n="clock" s={13} /> {formatSchedule(job)}
                   </p>
                   {job.notes && (
                     <p className="mt-1 text-[13px] break-words text-muted">

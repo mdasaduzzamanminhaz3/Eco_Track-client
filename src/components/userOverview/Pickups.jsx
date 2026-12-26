@@ -4,6 +4,8 @@ import authApiClient from "../../services/auth-api-client";
 import { asList } from "../../services/api-utils";
 import Pill from "../../pages/dashboard/Pill";
 import { SkeletonRows } from "../ui/Skeleton";
+import { Ic } from "../ui/Icons";
+import { formatSchedule } from "../../services/schedule-utils";
 
 const PAGE_SIZE = 4;
 
@@ -13,7 +15,10 @@ const Pickups = () => {
   const [loading, setLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState(null);
   const [confirmId, setConfirmId] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [cancelError, setCancelError] = useState("");
+  const [notice, setNotice] = useState("");
   const [loadFailed, setLoadFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
@@ -45,6 +50,26 @@ const Pickups = () => {
     }
   };
 
+  const handleDelete = async (pickupId) => {
+    setDeletingId(pickupId);
+    setCancelError("");
+    setNotice("");
+    try {
+      await authApiClient.delete(`pickups/${pickupId}/`);
+      setPickups((prev) => prev.filter((p) => p.id !== pickupId));
+      setConfirmDeleteId(null);
+      setNotice("Cancelled pickup deleted.");
+    } catch (err) {
+      setCancelError(
+        err.response?.data?.detail ||
+          err.response?.data?.error ||
+          "Could not delete this pickup. Please try again.",
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   const displayed = pickups.slice(0, visibleCount);
   const hasMore = visibleCount < pickups.length;
 
@@ -60,6 +85,14 @@ const Pickups = () => {
       {cancelError && (
         <div className="alert-error mb-3" role="alert">
           {cancelError}
+        </div>
+      )}
+      {notice && (
+        <div
+          className="mb-3 flex items-center gap-2 rounded-md border border-line bg-success-soft px-4 py-3 text-sm font-medium text-ink"
+          role="status"
+        >
+          <Ic n="check" s={16} /> {notice}
         </div>
       )}
 
@@ -100,6 +133,9 @@ const Pickups = () => {
                 <p className="mt-0.5 truncate text-xs text-muted">
                   {p.notes || p.pickup_address || "Awaiting a recycler"}
                 </p>
+                <p className="mt-0.5 flex items-center gap-1 text-xs font-medium text-muted">
+                  <Ic n="clock" s={12} /> {formatSchedule(p)}
+                </p>
               </div>
               <span className="flex shrink-0 items-center gap-2">
                 <Pill s={p.status} />
@@ -129,6 +165,35 @@ const Pickups = () => {
                       className="flex min-h-11 cursor-pointer items-center px-2 text-[13px] font-semibold text-muted hover:text-danger hover:underline"
                     >
                       Cancel
+                    </button>
+                  ))}
+                {p.status === "CANCELLED" &&
+                  (confirmDeleteId === p.id ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={deletingId === p.id}
+                        onClick={() => handleDelete(p.id)}
+                        className="flex min-h-11 cursor-pointer items-center px-2 text-[13px] font-bold text-danger hover:underline disabled:opacity-60"
+                      >
+                        {deletingId === p.id ? "Deleting…" : "Confirm delete"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(null)}
+                        className="flex min-h-11 cursor-pointer items-center px-2 text-[13px] font-semibold text-muted hover:underline"
+                      >
+                        Keep
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteId(p.id)}
+                      aria-label={`Delete cancelled pickup ${p.category_detail?.name || ""}`.trim()}
+                      className="flex min-h-11 cursor-pointer items-center px-2 text-[13px] font-semibold text-muted hover:text-danger hover:underline"
+                    >
+                      Delete
                     </button>
                   ))}
               </span>

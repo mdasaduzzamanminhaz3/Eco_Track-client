@@ -8,6 +8,7 @@ import authApiClient from "../../services/auth-api-client";
 import { asList, getStoredTokens } from "../../services/api-utils";
 import { WS_BASE_URL } from "../../services/api-config";
 import { SkeletonBlock, SkeletonRegion } from "../../components/ui/Skeleton";
+import { formatSchedule } from "../../services/schedule-utils";
 
 /* Chat: conversation list + active conversation.
  *
@@ -419,6 +420,13 @@ export function Chat() {
   };
 
   const partner = currentRoom?.partner;
+  // Schedule rides along when the room payload includes its pickup;
+  // absent on older payloads, in which case nothing extra is shown.
+  const roomPickup = currentRoom?.pickup || currentRoom;
+  const roomSchedule =
+    roomPickup?.scheduled_date || roomPickup?.scheduled_slot
+      ? formatSchedule(roomPickup)
+      : null;
   let lastDay = null;
 
   return (
@@ -567,6 +575,7 @@ export function Chat() {
                       ? "Recycler"
                       : "Customer"}
                   {!socketReady && " · reconnecting…"}
+                  {roomSchedule && ` · Pickup ${roomSchedule}`}
                 </p>
               </div>
             </div>
