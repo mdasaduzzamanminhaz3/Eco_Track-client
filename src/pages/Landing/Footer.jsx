@@ -51,8 +51,8 @@ export function Footer() {
   return (
     <footer id="about" className="scroll-mt-24 border-t border-rail-line bg-rail text-rail-ink">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.4fr]">
-          <div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:gap-10 lg:grid-cols-[1.4fr_1fr_1fr_1.4fr]">
+          <div className="col-span-2 sm:col-span-1">
             <Logo tone="paper" />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-rail-muted">
               Waste pickup for households across Bangladesh. We weigh at your door, you earn points for
@@ -92,7 +92,7 @@ export function Footer() {
             </nav>
           ))}
 
-          <div>
+          <div className="col-span-2 sm:col-span-1">
             <h3 className="font-mono text-[11px] font-semibold tracking-[0.14em] text-rail-muted uppercase">
               Coverage alerts
             </h3>
