@@ -237,6 +237,11 @@ export function RecyclerHistory() {
                     </span>
                     <span className="break-words">{job.pickup_address || "No address provided"}</span>
                   </p>
+                  {job.notes && (
+                    <p className="mt-1 text-[13px] break-words text-muted">
+                      Notes: {job.notes}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">

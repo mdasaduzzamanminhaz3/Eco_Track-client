@@ -15,7 +15,7 @@ Django REST API:
 - Tailwind CSS v4 (white + emerald design system, light/dark mode)
 - React Router 7 (route-level code splitting)
 - Framer Motion (subtle page/element transitions)
-- Axios (API client with JWT auth)
+- Axios (API client with JWT auth + automatic token refresh)
 - React Leaflet + Leaflet Routing Machine (maps & pickup routes)
 - React Hook Form (auth forms)
 
@@ -68,6 +68,19 @@ green-charcoal surfaces in dark mode. The theme follows the system preference
 on first visit, can be toggled anywhere (landing, auth, dashboard), and is
 persisted in `localStorage`. Layouts are mobile-first: the dashboard sidebar
 becomes a drawer on small screens and chat switches to a single-pane flow.
+
+## Features wired to the backend
+
+- Real landing-page impact stats (`/stats/`), recycling hubs on the map
+  (`/hubs/`) and newsletter subscribe (`/newsletter/`)
+- Pickup cancel, Green Points redemption (500 pts per voucher), achievement
+  badges from real wallet/pickup data
+- Recycler accounts show an "approval pending" state until an admin approves
+  them; exact pickup locations are shared only after a job is accepted
+- Chat WebSocket authenticates with the JWT access token
+
+CI (`.github/workflows/frontend.yml`) runs lint + build on every push and
+pull request.
 
 ## Deployment
 

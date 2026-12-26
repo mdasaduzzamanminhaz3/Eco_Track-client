@@ -13,6 +13,7 @@ export function Profile({ user }) {
   const [longitude, setLongitude] = useState(user?.profile?.longitude ?? "");
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [avatarFile, setAvatarFile] = useState(null);
   const [notice, setNotice] = useState(null);
 
   const initials =
@@ -49,6 +50,14 @@ export function Profile({ user }) {
         phone_number: phone,
         profile,
       });
+      if (avatarFile) {
+        const formData = new FormData();
+        formData.append("avatar", avatarFile);
+        await authApiClient.patch("auth/users/me/", formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+        setAvatarFile(null);
+      }
       setNotice({ type: "success", message: "Profile updated successfully." });
       setIsEditing(false);
     } catch (error) {
@@ -217,6 +226,21 @@ export function Profile({ user }) {
               />
             </div>
           </div>
+
+          {isEditing && (
+            <div className="mt-4">
+              <label htmlFor="profile-avatar" className="label">
+                Profile picture <span className="font-normal">(optional)</span>
+              </label>
+              <input
+                id="profile-avatar"
+                type="file"
+                accept="image/*"
+                onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+                className="input"
+              />
+            </div>
+          )}
 
           <div className="mt-4">
             <label htmlFor="profile-email" className="label">
