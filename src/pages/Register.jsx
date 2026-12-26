@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { useAuthContext } from "../hooks/useAuthContext";
 import { AuthLayout, PasswordInput, SubmitButton } from "../components/ui/AuthLayout";
 import { Ic } from "../components/ui/Icons";
@@ -19,12 +19,13 @@ export function Register() {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     formState: { errors },
   } = useForm({
     defaultValues: { first_name: "", last_name: "", email: "", password: "", re_password: "" },
   });
-  const passwordValue = watch("password");
+  // useWatch (not watch()) so React Compiler can memoize this component.
+  const passwordValue = useWatch({ control, name: "password" });
 
   async function onSubmit(data) {
     setLocalError("");

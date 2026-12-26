@@ -1,4 +1,4 @@
-import  { useEffect, useState } from 'react';
+import  { useCallback, useEffect, useState } from 'react';
 import apiClient from '../services/api-client';
 import authApiClient from '../services/auth-api-client';
 
@@ -13,15 +13,16 @@ const useAuth = () => {
 
     const [authTokens, setAuthTokens] = useState(getToken());
     // logout user
-    const logoutUser = () => {
+    const logoutUser = useCallback(() => {
         setAuthTokens(null);
         setUser(null);
         setLoading(false);
         localStorage.removeItem('authTokens');
-    };
+    }, []);
 
-    const fetchUserProfile = async (tokensToUse= authTokens) => {
-        if (!tokensToUse?.access) return null;
+    const fetchUserProfile = useCallback(async (tokensToUse) => {
+        const tokens = tokensToUse ?? authTokens;
+        if (!tokens?.access) return null;
         try {
             // authApiClient attaches the token and transparently refreshes
             // it on a 401 before giving up.
@@ -38,7 +39,7 @@ const useAuth = () => {
             }
             return null;
         }
-    };
+    }, [authTokens, logoutUser]);
     
     
     useEffect(() => {
@@ -56,7 +57,7 @@ const useAuth = () => {
         return () => {
             isMounted = false; // cleanup function to set flag to false when component unmounts
         };
-    },[authTokens]);
+    },[authTokens, fetchUserProfile]);
 
 const handleAPIError = (error, defaultMessage = "Something went wrong ! Try again") => {
         if (error.response && error.response.data) {
