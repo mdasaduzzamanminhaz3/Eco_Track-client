@@ -3,37 +3,60 @@
 /* Class-based dark mode (toggled on <html> by ThemeProvider) */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* EcoTrack design tokens — white + emerald identity.
-   Semantic colors flip automatically between light and dark. */
+/* EcoTrack v2 — warm paper, ink, deep pine, signal orange.
+   Reference class: civic service / dispatch board, not SaaS template.
+   Flat surfaces, hairline borders, small radii, no gradients/glass/glow. */
 :root {
-  --canvas: #f7fbf8;
-  --surface: #ffffff;
-  --soft: #eef6f0;
-  --line: #dce9df;
-  --ink: #0c1f14;
-  --muted: #4f6b5b;
-  --primary: #059669;
-  --primary-hover: #047857;
-  --accent: #10b981;
-  --accent-soft: #d9f5e7;
-  --danger: #dc2626;
-  --danger-soft: #fef2f2;
+  --canvas: #f6f3ec;
+  --surface: #fffdf7;
+  --soft: #efe9db;
+  --line: #e0dacb;
+  --ink: #1c2420;
+  --muted: #5f6d64;
+  --primary: #1e4d3b;
+  --primary-hover: #163b2d;
+  --on-primary: #f6f3ec;
+  --accent: #e4572e;
+  --accent-hover: #c9481f;
+  --accent-soft: #fbe3d9;
+  --amber: #c98a1b;
+  --amber-soft: #f7ecd2;
+  --success: #2e7d4f;
+  --success-soft: #e2efe4;
+  --danger: #b3261e;
+  --danger-soft: #f9e3e0;
+  --rail: #16211b;
+  --rail-soft: #1f2d24;
+  --rail-ink: #ece8dc;
+  --rail-muted: #9db3a4;
+  --rail-line: #2c3a30;
   color-scheme: light;
 }
 
 .dark {
-  --canvas: #0a1710;
-  --surface: #0f2016;
-  --soft: #16291d;
-  --line: #21392a;
-  --ink: #ecf7ef;
-  --muted: #a3bdae;
-  --primary: #059669;
-  --primary-hover: #10b981;
-  --accent: #34d399;
-  --accent-soft: #123526;
-  --danger: #f87171;
-  --danger-soft: #2a1414;
+  --canvas: #141816;
+  --surface: #1c221e;
+  --soft: #232b25;
+  --line: #2c352e;
+  --ink: #ece8dc;
+  --muted: #9aa79d;
+  --primary: #8fc1a9;
+  --primary-hover: #a8d2bc;
+  --on-primary: #12241a;
+  --accent: #ff7a45;
+  --accent-hover: #ff8f61;
+  --accent-soft: #3a241a;
+  --amber: #e0aa4e;
+  --amber-soft: #332a16;
+  --success: #7fc79a;
+  --success-soft: #1d2f23;
+  --danger: #f2a49e;
+  --danger-soft: #38201d;
+  --rail: #10150f;
+  --rail-soft: #1a211a;
+  --rail-ink: #ece8dc;
+  --rail-muted: #93a596;
+  --rail-line: #283128;
   color-scheme: dark;
 }
 
@@ -46,18 +69,28 @@
   --color-muted: var(--muted);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --color-accent-soft: var(--accent-soft);
+  --color-amber: var(--amber);
+  --color-amber-soft: var(--amber-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-rail: var(--rail);
+  --color-rail-soft: var(--rail-soft);
+  --color-rail-ink: var(--rail-ink);
+  --color-rail-muted: var(--rail-muted);
+  --color-rail-line: var(--rail-line);
+  --font-display: "Archivo", "Inter", system-ui, sans-serif;
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 @layer base {
-  html {
-    scroll-behavior: smooth;
-  }
-
+  html { scroll-behavior: smooth; }
   body {
     background-color: var(--canvas);
     color: var(--ink);
@@ -65,50 +98,21 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-
-  ::selection {
-    background: var(--accent-soft);
-    color: var(--ink);
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
   }
-
-  :focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
-
-  * {
-    scrollbar-width: thin;
-    scrollbar-color: var(--line) transparent;
-  }
-  *::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-  *::-webkit-scrollbar-thumb {
-    background: var(--line);
-    border-radius: 99px;
-  }
-
-  /* Leaflet should sit below sticky headers / drawers */
-  .leaflet-container {
-    z-index: 0;
-    font-family: inherit;
-    background: var(--soft);
-  }
+  ::selection { background: var(--accent-soft); color: var(--ink); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-thumb { background: var(--line); }
+  .leaflet-container { z-index: 0; font-family: inherit; background: var(--soft); }
   .dark .leaflet-popup-content-wrapper,
-  .dark .leaflet-popup-tip {
-    background: var(--surface);
-    color: var(--ink);
-  }
-
+  .dark .leaflet-popup-tip { background: var(--surface); color: var(--ink); }
   @media (prefers-reduced-motion: reduce) {
-    html {
-      scroll-behavior: auto;
-    }
-    *,
-    *::before,
-    *::after {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
@@ -117,47 +121,51 @@
 }
 
 @layer components {
-  .card {
-    @apply rounded-2xl border border-line bg-surface shadow-[0_1px_3px_rgba(12,31,20,0.05)];
-  }
-
+  .card { @apply rounded-[10px] border border-line bg-surface; }
   .btn-primary {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50;
   }
-
+  .btn-accent {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md bg-accent px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50;
+  }
   .btn-outline {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-soft disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border border-ink/25 bg-transparent px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:border-ink hover:bg-soft disabled:cursor-not-allowed disabled:opacity-50;
   }
-
   .btn-ghost {
-    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-soft hover:text-ink disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold text-muted transition-colors hover:bg-soft hover:text-ink disabled:cursor-not-allowed disabled:opacity-50;
   }
-
   .icon-btn {
-    @apply inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-line bg-surface text-muted transition-colors hover:bg-soft hover:text-ink;
+    @apply inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md border border-line bg-surface text-muted transition-colors hover:border-ink/40 hover:text-ink;
   }
-
   .label {
-    @apply mb-1.5 block text-[13px] font-medium text-muted;
+    @apply mb-1.5 block font-mono text-[11px] font-medium tracking-[0.08em] text-muted uppercase;
   }
-
   .input {
-    @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink transition-colors outline-none placeholder:text-muted/60 focus:border-accent focus:ring-2 focus:ring-accent/25 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply min-h-11 w-full rounded-md border border-line bg-surface px-3.5 py-2.5 text-sm text-ink transition-colors outline-none placeholder:text-muted/60 focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60;
   }
-
-  .input-error {
-    @apply border-danger focus:border-danger focus:ring-danger/20;
-  }
-
-  .field-error {
-    @apply mt-1.5 block text-xs font-medium text-danger;
-  }
-
+  .input-error { @apply border-danger focus:border-danger focus:ring-danger/20; }
+  .field-error { @apply mt-1.5 block text-xs font-medium text-danger; }
   .badge {
-    @apply inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-3 py-1 text-xs font-semibold text-primary dark:text-accent;
+    @apply inline-flex items-center gap-1.5 rounded-[4px] border border-line bg-soft px-2.5 py-1 font-mono text-[11px] font-medium tracking-[0.06em] text-ink uppercase;
   }
-
   .alert-error {
-    @apply rounded-xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm font-medium whitespace-pre-line text-danger;
+    @apply rounded-md border border-danger/30 bg-danger-soft px-4 py-3 text-sm font-medium whitespace-pre-line text-danger;
   }
+  .eyebrow {
+    @apply font-mono text-[11px] font-semibold tracking-[0.14em] text-accent uppercase;
+  }
+  .eyebrow-muted {
+    @apply font-mono text-[11px] font-medium tracking-[0.14em] text-muted uppercase;
+  }
+  .ledger { @apply divide-y divide-line border-y border-line; }
+  .num { @apply font-mono tabular-nums; }
+  /* Grid-line pattern (SVG data URI) for ink panels */
+  .grid-pattern {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M28 0H0v28' fill='none' stroke='%23ece8dc' stroke-opacity='0.09'/%3E%3C/svg%3E");
+  }
+  .grid-pattern-paper {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28'%3E%3Cpath d='M28 0H0v28' fill='none' stroke='%231c2420' stroke-opacity='0.07'/%3E%3C/svg%3E");
+  }
+  /* Loading skeletons: flat blocks, gentle pulse (reduced-motion handled above) */
+  .skeleton { @apply animate-pulse rounded-[4px] bg-soft; }
 }
