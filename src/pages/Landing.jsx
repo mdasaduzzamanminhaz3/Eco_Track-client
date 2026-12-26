@@ -1,156 +1,248 @@
+import { useState } from "react";
 import { motion } from "framer-motion";
+import { Link, useNavigate } from "react-router-dom";
 import { Ic } from "../components/ui/Icons";
-import { useNavigate } from "react-router-dom";
-import useAuth from "../hooks/useAuth";
+import { Logo } from "../components/ui/Logo";
+import { ThemeToggle } from "../components/ui/ThemeToggle";
+import { useAuthContext } from "../hooks/useAuthContext";
 import { ImpactSection } from "./Landing/ImpactSection";
 import { Footer } from "./Landing/Footer";
 import { FeaturesSection } from "./Landing/Features";
 
-function GridBG() {
+const NAV_LINKS = [
+  { label: "Features", href: "#features" },
+  { label: "Impact", href: "#impact" },
+  { label: "Leaderboard", href: "/leaderboard", route: true },
+];
+
+function HeroPreview() {
+  const rows = [
+    { icon: "recycle", label: "Plastic · 4.2 kg", status: "Collected" },
+    { icon: "package", label: "Paper · 12.4 kg", status: "Accepted" },
+    { icon: "leaf", label: "Organic · 2.1 kg", status: "Pending" },
+  ];
   return (
-    <div style={{ position: "absolute", inset: 0, opacity: 0.08, backgroundImage: "linear-gradient(rgba(16,185,129,0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(16,185,129,0.2) 1px, transparent 1px)", backgroundSize: "44px 44px" }} />
+    <div className="card relative p-5 sm:p-6" aria-hidden="true">
+      <div className="mb-5 flex items-center justify-between">
+        <div>
+          <p className="text-xs font-medium text-muted">Your eco impact</p>
+          <p className="mt-0.5 text-2xl font-extrabold tracking-tight text-ink">
+            128.4 kg <span className="text-sm font-semibold text-primary dark:text-accent">diverted</span>
+          </p>
+        </div>
+        <span className="badge">
+          <Ic n="trend" s={13} /> +12.4%
+        </span>
+      </div>
+
+      <div className="mb-5">
+        <div className="mb-1.5 flex justify-between text-xs text-muted">
+          <span>Sustainability score</span>
+          <span className="font-semibold text-primary dark:text-accent">780 / 1000</span>
+        </div>
+        <div className="h-2 overflow-hidden rounded-full bg-soft">
+          <motion.div
+            className="h-full rounded-full bg-gradient-to-r from-primary to-accent"
+            initial={{ width: 0 }}
+            animate={{ width: "78%" }}
+            transition={{ duration: 0.9, ease: "easeOut", delay: 0.3 }}
+          />
+        </div>
+      </div>
+
+      <ul className="divide-y divide-line">
+        {rows.map((row) => (
+          <li key={row.label} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
+              <Ic n={row.icon} s={16} />
+            </span>
+            <span className="flex-1 text-sm font-medium text-ink">{row.label}</span>
+            <span
+              className={
+                row.status === "Collected"
+                  ? "rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-primary dark:text-accent"
+                  : "rounded-full bg-soft px-2.5 py-0.5 text-[11px] font-semibold text-muted"
+              }
+            >
+              {row.status}
+            </span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="absolute -top-3 -right-2 hidden items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink shadow-md sm:flex">
+        <Ic n="recycle" s={13} c="#059669" /> 94% recycled
+      </div>
+      <div className="absolute -bottom-3 -left-2 hidden items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-ink shadow-md sm:flex">
+        <Ic n="location" s={13} c="#059669" /> Route optimized
+      </div>
+    </div>
   );
 }
 
 export function Landing() {
-  const E = "#10B981";
-  const LIME = "#84CC16";
   const navigate = useNavigate();
-  const { user } = useAuth(); 
+  const { user } = useAuthContext();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <div style={{ minHeight: "100vh", background: "#040d06", color: "#f0fdf4", fontFamily: "'Inter', system-ui, sans-serif", position: "relative", overflowX: "hidden" }}>
-      <GridBG />
-      
-      {/* Decorative Glows */}
-      <div style={{ position: "absolute", top: "-10%", left: "-10%", width: "50vw", height: "50vh", borderRadius: "50%", background: `radial-gradient(circle, rgba(16,185,129,0.15) 0%, transparent 70%)`, filter: "blur(60px)", pointerEvents: "none",zIndex:-1 }} />
-      <div style={{ position: "absolute", top: "40%", right: "-10%", width: "40vw", height: "40vh", borderRadius: "50%", background: `radial-gradient(circle, rgba(132,204,22,0.08) 0%, transparent 70%)`, filter: "blur(60px)", pointerEvents: "none",zIndex:-1 }} />
+    <div className="min-h-screen bg-canvas text-ink">
+      {/* Navbar */}
+      <header className="sticky top-0 z-50 border-b border-line bg-surface/85 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+          <Logo />
 
-      {/* --- 1. NAVBAR --- */}
-      <header style={{ position: "sticky", top: 0, backdropFilter: "blur(12px)", background: "rgba(4,13,6,0.75)", borderBottom: "1px solid rgba(16,185,129,0.1)", zIndex: 50 }}>
-        <div style={{ maxWidth: 1200, margin: "0 auto", height: 68, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 24px" }}>
-          
-          {/* Logo */}
-          <div style={{ display: "flex", alignItems: "center", gap: 10, cursor: "pointer" }} onClick={() => navigate("/")}>
-            <div style={{ width: 34, height: 34, borderRadius: 9, background: `linear-gradient(135deg, ${E}, ${LIME})`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-              <Ic n="leaf" s={16} c="#fff" />
-            </div>
-            <span style={{ fontWeight: 800, fontSize: 19, letterSpacing: "-0.5px" }}>Eco<span style={{ color: E }}>Track</span></span>
-          </div>
-
-          {/* Navigation Links */}
-          <nav style={{ display: "flex", gap: 32, fontSize: 14, fontWeight: 500, color: "rgba(240,253,244,0.65)" }}>
-            {["Features", "Impact", "Network"].map((item) => (
-              <a key={item} href={`#${item.toLowerCase()}`} style={{ color: "inherit", textDecoration: "none", transition: "color 0.2s" }} onMouseEnter={(e) => e.target.style.color = "#fff"} onMouseLeave={(e) => e.target.style.color = "rgba(240,253,244,0.65)"}>
-                {item}
-              </a>
-            ))}
+          <nav className="hidden items-center gap-7 text-sm font-medium text-muted md:flex" aria-label="Main">
+            {NAV_LINKS.map((link) =>
+              link.route ? (
+                <Link key={link.label} to={link.href} className="transition-colors hover:text-ink">
+                  {link.label}
+                </Link>
+              ) : (
+                <a key={link.label} href={link.href} className="transition-colors hover:text-ink">
+                  {link.label}
+                </a>
+              ),
+            )}
           </nav>
 
-          {/*  NAVBAR CTAs (Conditional Rendering Based on Login State) */}
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
             {user ? (
-              /* ইউজার লগইন থাকলে ড্যাশবোর্ড বাটন দেখাবে */
-              <motion.button onClick={() => navigate("/dashboard")} 
-                style={{ background: `linear-gradient(135deg, ${E}, ${LIME})`, color: "#fff", border: "none", padding: "9px 22px", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 12px rgba(16,185,129,0.25)", display: "flex", alignItems: "center", gap: 6 }}
-                whileHover={{ scale: 1.04 }} whileTap={{ scale: 0.96 }}>
-                Dashboard 
-              </motion.button>
+              <button type="button" onClick={() => navigate("/dashboard")} className="btn-primary px-4 py-2">
+                Dashboard
+              </button>
             ) : (
-              /* Standard sign-in/sign-up options if the user is not logged in. */
               <>
-                <button onClick={() => navigate("/login")} style={{ background: "none", border: "none", color: "#fff", fontSize: 14, fontWeight: 600, cursor: "pointer", padding: "8px 16px" }}>
+                <button
+                  type="button"
+                  onClick={() => navigate("/login")}
+                  className="btn-ghost hidden px-3 py-2 sm:inline-flex"
+                >
                   Sign in
                 </button>
-                <motion.button onClick={() => navigate("/register")} 
-                  style={{ background: E, color: "#fff", border: "none", padding: "9px 20px", borderRadius: 10, fontSize: 13, fontWeight: 700, cursor: "pointer", boxShadow: "0 4px 12px rgba(16,185,129,0.25)" }}
-                  whileHover={{ scale: 1.04, background: "#059669" }} whileTap={{ scale: 0.96 }}>
+                <button type="button" onClick={() => navigate("/register")} className="btn-primary px-4 py-2">
                   Get started
-                </motion.button>
+                </button>
               </>
             )}
+            <button
+              type="button"
+              className="icon-btn md:hidden"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <Ic n={menuOpen ? "x" : "menu"} s={18} />
+            </button>
           </div>
         </div>
+
+        {menuOpen && (
+          <nav className="border-t border-line bg-surface px-4 py-3 md:hidden" aria-label="Mobile">
+            <ul className="space-y-1 text-sm font-medium">
+              {NAV_LINKS.map((link) => (
+                <li key={link.label}>
+                  {link.route ? (
+                    <Link
+                      to={link.href}
+                      onClick={() => setMenuOpen(false)}
+                      className="block rounded-lg px-3 py-2.5 text-muted transition-colors hover:bg-soft hover:text-ink"
+                    >
+                      {link.label}
+                    </Link>
+                  ) : (
+                    <a
+                      href={link.href}
+                      onClick={() => setMenuOpen(false)}
+                      className="block rounded-lg px-3 py-2.5 text-muted transition-colors hover:bg-soft hover:text-ink"
+                    >
+                      {link.label}
+                    </a>
+                  )}
+                </li>
+              ))}
+              {!user && (
+                <li>
+                  <Link
+                    to="/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="block rounded-lg px-3 py-2.5 text-muted transition-colors hover:bg-soft hover:text-ink"
+                  >
+                    Sign in
+                  </Link>
+                </li>
+              )}
+            </ul>
+          </nav>
+        )}
       </header>
 
-      <main style={{ maxWidth: 1200, margin: "0 auto", padding: "0 24px" }}>
-        
-        {/* --- 2. HERO SECTION --- */}
-        <section style={{ padding: "80px 0 60px 0", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 48, alignItems: "center",position: "relative", zIndex: 1 }}>
-          <motion.div initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.6 }}>
-            <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(16,185,129,0.08)", border: "1px solid rgba(16,185,129,0.2)", padding: "6px 14px", borderRadius: 99, fontSize: 12, fontWeight: 600, color: E, marginBottom: 24 }}>
-               Smart Waste Logistics 1.0
-            </div>
-            <h1 style={{ fontSize: 52, fontWeight: 800, lineHeight: 1.1, letterSpacing: "-1.5px", marginBottom: 20 }}>
-              Turn your waste into <span style={{ background: `linear-gradient(120deg, ${E}, ${LIME})`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>measurable impact</span>
+      <main className="mx-auto max-w-6xl px-4 sm:px-6">
+        {/* Hero */}
+        <section className="grid items-center gap-10 py-12 sm:py-16 lg:grid-cols-2 lg:gap-14 lg:py-20">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: "easeOut" }}
+          >
+            <span className="badge">
+              <Ic n="leaf" s={13} /> Smart waste logistics
+            </span>
+            <h1 className="mt-5 text-4xl leading-[1.12] font-extrabold tracking-tight text-balance sm:text-5xl">
+              Turn your waste into{" "}
+              <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+                measurable impact
+              </span>
             </h1>
-            <p style={{ fontSize: 16, lineHeight: 1.6, color: "rgba(240,253,244,0.55)", marginBottom: 32, maxWidth: 480 }}>
-              An automated pick-and-drop system designed to optimize eco-logistics, boost recycle rates, and track real-time global sustainability rewards.
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-muted">
+              Schedule a pickup, get matched with a verified local recycler, and watch every
+              kilogram turn into CO₂ savings and Green Points — tracked live on your dashboard.
             </p>
-            
-            {/* HERO CTAs (Conditional Rendering Based on Login State) */}
-            <div style={{ display: "flex", gap: 16 }}>
+            <div className="mt-7 flex flex-wrap gap-3">
               {user ? (
-                /* ইউজার লগইন থাকলে সরাসরি ড্যাশবোর্ড এক্সেস বাটন */
-                <motion.button onClick={() => navigate("/dashboard")}
-                  style={{ padding: "14px 36px", borderRadius: 12, background: E, color: "#fff", border: "none", fontWeight: 700, fontSize: 15, cursor: "pointer", boxShadow: "0 4px 20px rgba(16,185,129,0.3)" }}
-                  whileHover={{ scale: 1.03, background: "#059669" }} whileTap={{ scale: 0.97 }}>
-                  Go to Dashboard ⚡
-                </motion.button>
+                <button type="button" onClick={() => navigate("/dashboard")} className="btn-primary px-6 py-3">
+                  Go to dashboard <Ic n="arrow" s={16} c="#fff" />
+                </button>
               ) : (
-                /* Standard action button if the user is not logged in. */
                 <>
-                  <motion.button onClick={() => 
-                 { console.log("Lanch Platform clicked");
-                  navigate("/register")}}
-                    style={{ padding: "14px 32px", borderRadius: 12, background: E, color: "#fff", border: "none", fontWeight: 700, fontSize: 15, cursor: "pointer", boxShadow: "0 4px 20px rgba(16,185,129,0.3)" }}
-                    whileHover={{ scale: 1.03, background: "#059669" }} whileTap={{ scale: 0.97 }}>
-                    Launch Platform
-                  </motion.button>
-                  <motion.button onClick={() => navigate("/login")}
-                    style={{ padding: "14px 28px", borderRadius: 12, background: "rgba(255,255,255,0.04)", color: "#fff", border: "1px solid rgba(255,255,255,0.1)", fontWeight: 600, fontSize: 15, cursor: "pointer", display: "flex", alignItems: "center", gap: 8 }}
-                    whileHover={{ scale: 1.03, background: "rgba(255,255,255,0.08)" }} whileTap={{ scale: 0.97 }}>
-                    ⚡ Quick Live Demo
-                  </motion.button>
+                  <button type="button" onClick={() => navigate("/register")} className="btn-primary px-6 py-3">
+                    Launch platform <Ic n="arrow" s={16} c="#fff" />
+                  </button>
+                  <button type="button" onClick={() => navigate("/login")} className="btn-outline px-6 py-3">
+                    Sign in
+                  </button>
                 </>
               )}
             </div>
+            <ul className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-[13px] font-medium text-muted">
+              {["Verified recyclers", "Real-time tracking", "Green Points rewards"].map((item) => (
+                <li key={item} className="flex items-center gap-1.5">
+                  <Ic n="check" s={14} c="#059669" /> {item}
+                </li>
+              ))}
+            </ul>
           </motion.div>
 
-          {/* Interactive Hero Visual */}
-          <motion.div initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, delay: 0.15 }}
-            style={{ height: 420, borderRadius: 24, background: "rgba(255,255,255,0.02)", border: "1px solid rgba(16,185,129,0.15)", position: "relative", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-            <div style={{ position: "absolute", width: "80%", height: "80%", border: "1px dashed rgba(16,185,129,0.2)", borderRadius: "50%" }} />
-            <div style={{ position: "absolute", width: "50%", height: "50%", border: "1px dashed rgba(16,185,129,0.15)", borderRadius: "50%" }} />
-            
-            {/* Main Interactive Floating Sphere */}
-            <motion.div style={{ width: 140, height: 140, borderRadius: "50%", background: `radial-gradient(circle at 30% 30%, ${E}, #042111)`, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", boxShadow: `0 0 40px rgba(16,185,129,0.3)` }}
-              animate={{ y: [0, -15, 0], rotate: 360 }} transition={{ y: { duration: 4, repeat: Infinity, ease: "easeInOut" }, rotate: { duration: 25, repeat: Infinity, ease: "linear" } }}>
-              <Ic n="leaf" s={36} c="#fff" />
-            </motion.div>
-
-            {/* Orbiting Satellite Data Indicators */}
-            <motion.div style={{ position: "absolute", top: "20%", left: "15%", padding: "10px 16px", borderRadius: 14, background: "#111d13", border: `1px solid ${E}`, fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}
-              animate={{ y: [0, 8, 0] }} transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}>
-              <Ic n="recycle" s={14} c={E} /> 94% Recycled
-            </motion.div>
-
-            <motion.div style={{ position: "absolute", bottom: "22%", right: "12%", padding: "10px 16px", borderRadius: 14, background: "#111d13", border: `1px solid ${LIME}`, fontSize: 12, fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}
-              animate={{ y: [0, -10, 0] }} transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut", delay: 0.5 }}>
-              <Ic n="location" s={14} c={LIME} /> Route Optimized
-            </motion.div>
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: "easeOut", delay: 0.12 }}
+            className="relative mx-auto w-full max-w-md lg:max-w-none"
+          >
+            <div
+              className="absolute -inset-6 -z-10 rounded-[32px] bg-gradient-to-br from-accent-soft to-transparent opacity-70 dark:opacity-40"
+              aria-hidden="true"
+            />
+            <HeroPreview />
           </motion.div>
         </section>
 
-        {/* --- 3. IMPACT LIVE TRACKER --- */}
-              <ImpactSection E={E} LIME={LIME}/>
-        
-        {/* --- 4. INTERACTIVE FEATURES TABS --- */}
-              <FeaturesSection E={E} LIME={LIME}/>
+        <ImpactSection />
+        <FeaturesSection />
       </main>
 
-      {/* --- 5. FOOTER --- */}
-<Footer/>
+      <Footer />
     </div>
   );
 }

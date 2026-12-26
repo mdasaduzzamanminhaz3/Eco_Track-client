@@ -1,161 +1,117 @@
 import { motion } from "framer-motion";
 import { Ic } from "../../components/ui/Icons";
 
-export function FeaturesSection({ E, LIME }) {
-  const extendedFeatures = [
-    {
-      id: "scheduling",
-      title: "Smart Scheduling & Logistics",
-      subtitle: "On-Demand Eco Logistics",
-      desc: "Request waste pickups with pinpoint location accuracy. Our system matches you instantly with verified local recyclers using optimized route-mapping tech.",
-      points: [
-        "Automated route optimization for low fuel footprint",
-        "Real-time tracking of the pickup vehicle",
-        "Multi-stop dynamic collection algorithms"
-      ],
-      imageUrl: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80",
-      badge: "Real-time AI Routing"
-    },
-    {
-      id: "analytics",
-      title: "Impact Analytics Dashboard",
-      subtitle: "Transparent Carbon Mapping",
-      desc: "Watch your personalized dashboard convert kilograms of collected plastic, glass, or paper into direct carbon emission offset metrics with mathematical precision.",
-      points: [
-        "Verifiable emission reductions certificates",
-        "Downloadable sustainability reports for corporate compliance",
-        "Historical charts tracking monthly waste diversion rates"
-      ],
-      imageUrl: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80",
-      badge: "Enterprise Analytics"
-    },
-    {
-      id: "rewards",
-      title: "Community Green Rewards",
-      subtitle: "Gamified Environmental Stewardship",
-      desc: "Earn Green Points for every successful pickup milestone. Climb the localized and global leaderboards to claim real-world eco-badges and exclusive community perks.",
-      points: [
-        "Convert Green Points into real partner discounts",
-        "Unlock digital eco-credentials and NFT badges",
-        "Participate in regional community clean-up challenges"
-      ],
-      imageUrl: "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80",
-      badge: "Tokenized Eco Rewards"
-    }
-  ];
+const FEATURES = [
+  {
+    id: "scheduling",
+    title: "Smart scheduling & logistics",
+    subtitle: "On-demand eco logistics",
+    desc: "Request waste pickups with pinpoint location accuracy. Our system matches you instantly with verified local recyclers using optimized route-mapping.",
+    points: [
+      "Automated route optimization for a lower fuel footprint",
+      "Real-time tracking of the pickup vehicle",
+      "Multi-stop dynamic collection",
+    ],
+    imageUrl:
+      "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80",
+    imageAlt: "Abstract 3D render representing smart logistics routing",
+    badge: "Real-time routing",
+  },
+  {
+    id: "analytics",
+    title: "Impact analytics dashboard",
+    subtitle: "Transparent carbon mapping",
+    desc: "Watch your dashboard convert kilograms of collected plastic, glass, or paper into direct carbon-emission offset metrics.",
+    points: [
+      "Verifiable emission-reduction records",
+      "Historical charts of monthly waste diversion",
+      "Weekly sustainability score and progress",
+    ],
+    imageUrl:
+      "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80",
+    imageAlt: "Analytics dashboard with charts on a screen",
+    badge: "Impact analytics",
+  },
+  {
+    id: "rewards",
+    title: "Community green rewards",
+    subtitle: "Gamified environmental stewardship",
+    desc: "Earn Green Points for every successful pickup. Climb the leaderboard to claim eco-badges and community perks.",
+    points: [
+      "Green Points for every verified collection",
+      "Achievement badges as you level up",
+      "Regional and global eco leaderboards",
+    ],
+    imageUrl:
+      "https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?auto=format&fit=crop&w=800&q=80",
+    imageAlt: "Hands holding a young green plant",
+    badge: "Green rewards",
+  },
+];
 
+export function FeaturesSection() {
   return (
-    <section id="features" style={{ padding: "100px 0", borderTop: "1px solid rgba(16,185,129,0.08)", scrollMarginTop: "70px" }}>
-      
-      {/* 1. Header Section */}
-      <div style={{ textAlign: "center", marginBottom: "64px" }}>
-        <span style={{ fontSize: "12px", fontWeight: 700, color: LIME, letterSpacing: "1.5px", textTransform: "uppercase", display: "inline-block", marginBottom: "12px" }}>
-          Engineered for Full Accountability
-        </span>
-        <h2 style={{ fontSize: "36px", fontWeight: 800, color: "#fff", letterSpacing: "-1px", marginBottom: "16px" }}>
-          Next-Gen Solutions to <span style={{ color: E }}>Automate Sustainability</span>
+    <section id="features" className="scroll-mt-20 border-t border-line py-12 sm:py-16">
+      <div className="mx-auto mb-10 max-w-2xl text-center sm:mb-14">
+        <p className="text-xs font-bold tracking-[0.14em] text-primary uppercase dark:text-accent">
+          Engineered for accountability
+        </p>
+        <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-balance sm:text-3xl">
+          Everything you need to <span className="text-primary dark:text-accent">automate sustainability</span>
         </h2>
-        <p style={{ fontSize: "15px", color: "rgba(240,253,244,0.5)", maxWidth: "600px", margin: "0 auto", lineHeight: "1.6" }}>
-          Everything you need to orchestrate corporate waste collection networks or track personal carbon offset data in real-time.
+        <p className="mt-3 text-[15px] leading-relaxed text-muted">
+          Orchestrate waste collection or track personal carbon-offset data in real time.
         </p>
       </div>
 
-      {/* 2. Features Alternating Grid Layout */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "100px" }}>
-        {extendedFeatures.map((f, index) => {
-          const isEven = index % 2 === 0;
-
+      <div className="space-y-12 sm:space-y-16">
+        {FEATURES.map((feature, index) => {
+          const reversed = index % 2 === 1;
           return (
-            <div 
-              key={f.id} 
-              style={{ 
-                display: "grid", 
-                gridTemplateColumns: "1fr 1fr", 
-                gap: "64px", 
-                alignItems: "center"
-              }}
-            >
-              {/* Text Context Content Block */}
-              <motion.div 
-                initial={{ opacity: 0, x: isEven ? -40 : 40 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, margin: "-100px" }}
-                transition={{ duration: 0.6 }}
-                style={{ order: isEven ? 1 : 2 }}
+            <div key={feature.id} className="grid items-center gap-6 sm:gap-10 lg:grid-cols-2">
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.45, ease: "easeOut" }}
+                className={reversed ? "lg:order-2" : ""}
               >
-                <span style={{ background: "rgba(16,185,129,0.06)", border: `1px solid rgba(16,185,129,0.15)`, padding: "6px 14px", borderRadius: "99px", fontSize: "12px", fontWeight: 600, color: E, display: "inline-block", marginBottom: "16px" }}>
-                  {f.badge}
-                </span>
-                
-                <h4 style={{ fontSize: "14px", color: LIME, fontWeight: 600, textTransform: "uppercase", marginBottom: "6px" }}>{f.subtitle}</h4>
-                <h3 style={{ fontSize: "26px", fontWeight: 700, color: "#fff", marginBottom: "16px", letterSpacing: "-0.5px" }}>{f.title}</h3>
-                <p style={{ fontSize: "15px", color: "rgba(240,253,244,0.55)", lineHeight: "1.6", marginBottom: "24px" }}>{f.desc}</p>
-                
-                <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                  {f.points.map((point, pIdx) => (
-                    <div key={pIdx} style={{ display: "flex", alignItems: "flex-start", gap: "10px" }}>
-                      <div style={{ marginTop: "4px" }}>
-                        <Ic n="check" s={14} c={E} />
-                      </div>
-                      <span style={{ fontSize: "14px", color: "rgba(240,253,244,0.75)", lineHeight: "1.4" }}>{point}</span>
-                    </div>
+                <span className="badge">{feature.badge}</span>
+                <p className="mt-4 text-[13px] font-semibold tracking-wide text-primary uppercase dark:text-accent">
+                  {feature.subtitle}
+                </p>
+                <h3 className="mt-1 text-xl font-bold tracking-tight text-ink sm:text-2xl">{feature.title}</h3>
+                <p className="mt-3 text-[15px] leading-relaxed text-muted">{feature.desc}</p>
+                <ul className="mt-5 space-y-2.5">
+                  {feature.points.map((point) => (
+                    <li key={point} className="flex items-start gap-2.5 text-sm text-ink">
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
+                        <Ic n="check" s={12} />
+                      </span>
+                      {point}
+                    </li>
                   ))}
-                </div>
+                </ul>
               </motion.div>
 
-              {/* Graphical/Image Container Block - Full Cover with Zoom Effect */}
-              <motion.div 
-                initial={{ opacity: 0, scale: 0.95 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true, margin: "-100px" }}
-                transition={{ duration: 0.5, delay: 0.1 }}
-                style={{ 
-                  order: isEven ? 2 : 1,
-                  height: "340px", 
-                  borderRadius: "24px",
-                  border: "1px solid rgba(16,185,129,0.15)",
-                  boxShadow: "0 20px 40px rgba(0,0,0,0.4)",
-                  position: "relative",
-                  overflow: "hidden"
-                }}
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: "-60px" }}
+                transition={{ duration: 0.45, ease: "easeOut", delay: 0.08 }}
+                className={`overflow-hidden rounded-3xl border border-line shadow-sm ${reversed ? "lg:order-1" : ""}`}
               >
-                {/*  Framer Motion Image with Hover Scale zoom effected */}
-                <motion.div
-                  whileHover={{ scale: 1.06 }}
-                  transition={{ duration: 0.4, ease: "easeOut" }}
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    backgroundImage: `url(${f.imageUrl})`,
-                    backgroundSize: "cover",
-                    backgroundPosition: "center",
-                    cursor: "pointer"
-                  }}
+                <img
+                  src={feature.imageUrl}
+                  alt={feature.imageAlt}
+                  loading="lazy"
+                  className="h-56 w-full object-cover transition-transform duration-500 hover:scale-[1.03] sm:h-72"
                 />
-
-                {/* Overlaid Gradient Layer - dark glass shade for image */}
-                <div style={{ 
-                  position: "absolute", 
-                  inset: 0, 
-                  background: "linear-gradient(to bottom, transparent 40%, rgba(4,13,6,0.8) 100%)", 
-                  pointerEvents: "none" 
-                }} />
-
-                {/* Subtle Brand Border Glow */}
-                <div style={{ 
-                  position: "absolute", 
-                  inset: 0, 
-                  borderRadius: "24px", 
-                  border: "1px solid rgba(255,255,255,0.02)", 
-                  pointerEvents: "none" 
-                }} />
               </motion.div>
-
             </div>
           );
         })}
       </div>
-
     </section>
   );
 }
