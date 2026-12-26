@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import authApiClient from "../../services/auth-api-client";
+import { asList } from "../../services/api-utils";
 import { Counter } from "../eco/AnimatedCounter";
 import { Ic } from "../ui/Icons";
 
@@ -12,7 +13,7 @@ const StatCards = () => {
   useEffect(() => {
     authApiClient
       .get("pickups/")
-      .then((res) => setPickups(Array.isArray(res.data) ? res.data : []))
+      .then((res) => setPickups(asList(res.data)))
       .catch((err) => console.error("Failed to fetch pickups:", err));
     authApiClient
       .get("rewards/my-wallet/")
@@ -20,7 +21,7 @@ const StatCards = () => {
       .catch((err) => console.error("Failed to fetch wallet data:", err));
     authApiClient
       .get("rewards/leaderboard/")
-      .then((res) => setLeaderboard(Array.isArray(res.data) ? res.data : []))
+      .then((res) => setLeaderboard(asList(res.data)))
       .catch((err) => console.error("Failed to fetch leaderboard data:", err));
   }, []);
 
@@ -32,7 +33,7 @@ const StatCards = () => {
   }, 0);
 
   const rankIndex = leaderboard.findIndex(
-    (entry) => entry.user_details?.id === wallet?.user?.id,
+    (entry) => (entry.id ?? entry.user_details?.id) === wallet?.user?.id,
   );
   const myRank = rankIndex >= 0 ? rankIndex + 1 : null;
 

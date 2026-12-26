@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { animate, motion, useSpring, useTransform } from "framer-motion";
 import authApiClient from "../../services/auth-api-client";
+import { asList } from "../../services/api-utils";
 import AreaChart from "../../components/charts/AreaChart";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Ic } from "../../components/ui/Icons";
@@ -28,7 +29,7 @@ export function RecyclerHistory() {
     () =>
       authApiClient
         .get("pickups/?dashboard=true")
-        .then((res) => (Array.isArray(res.data) ? res.data : [])),
+        .then((res) => asList(res.data)),
     [],
   );
 

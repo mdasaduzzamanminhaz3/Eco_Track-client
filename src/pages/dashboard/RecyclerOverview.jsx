@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import authApiClient from "../../services/auth-api-client";
+import { asList } from "../../services/api-utils";
 import PickupMap from "./PickupMap";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Ic } from "../../components/ui/Icons";
@@ -35,7 +36,7 @@ const RecyclerOverview = () => {
     () =>
       authApiClient
         .get("pickups/")
-        .then((res) => (Array.isArray(res.data) ? res.data : [])),
+        .then((res) => asList(res.data)),
     [],
   );
 

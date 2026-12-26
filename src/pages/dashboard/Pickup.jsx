@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Ic } from "../../components/ui/Icons";
 import { PageHeader } from "../../components/ui/PageHeader";
 import authApiClient from "../../services/auth-api-client";
+import { asList } from "../../services/api-utils";
 
 const STEPS = ["Category", "Details", "Location", "Review"];
 
@@ -26,7 +27,7 @@ export function Pickup() {
   useEffect(() => {
     authApiClient
       .get("/waste-categories/")
-      .then((res) => setCategories(Array.isArray(res.data) ? res.data : []))
+      .then((res) => setCategories(asList(res.data)))
       .catch((err) => console.error("Error fetching categories:", err))
       .finally(() => setLoadingCategories(false));
   }, []);

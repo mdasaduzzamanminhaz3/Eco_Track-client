@@ -32,7 +32,7 @@ const USER_ONLY_PAGES = ["overview", "pickup", "map", "leaderboard"];
 const RECYCLER_ONLY_PAGES = ["recycler-overview", "recycler-history"];
 
 export default function Dashboard({ initialPage = null }) {
-  const { user, logoutUser, loading } = useAuthContext();
+  const { user, logoutUser, loading, authTokens } = useAuthContext();
   const navigate = useNavigate();
   const [page, setPage] = useState(initialPage);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -70,6 +70,25 @@ export default function Dashboard({ initialPage = null }) {
   }
 
   if (!user) {
+    if (authTokens?.access) {
+      // Session exists but the profile could not be loaded (e.g. backend
+      // unreachable). Offer a retry instead of bouncing to login.
+      return (
+        <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 text-center">
+          <Logo />
+          <p className="mt-6 max-w-sm text-sm text-muted">
+            We could not load your account right now. Check your connection and try again.
+          </p>
+          <button
+            type="button"
+            className="btn-primary mt-5 px-5 py-2.5"
+            onClick={() => window.location.reload()}
+          >
+            Retry
+          </button>
+        </div>
+      );
+    }
     return <Navigate to="/login" replace />;
   }
 

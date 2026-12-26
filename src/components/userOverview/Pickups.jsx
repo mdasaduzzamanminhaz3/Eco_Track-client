@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import authApiClient from "../../services/auth-api-client";
+import { asList } from "../../services/api-utils";
 import Pill from "../../pages/dashboard/Pill";
 
 const PAGE_SIZE = 4;
@@ -13,7 +14,7 @@ const Pickups = () => {
   useEffect(() => {
     authApiClient
       .get("pickups/")
-      .then((res) => setPickups(Array.isArray(res.data) ? res.data : []))
+      .then((res) => setPickups(asList(res.data)))
       .catch((err) => console.error("Failed to fetch pickups:", err))
       .finally(() => setLoading(false));
   }, []);

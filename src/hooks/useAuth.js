@@ -23,13 +23,19 @@ const useAuth = () => {
     const fetchUserProfile = async (tokensToUse= authTokens) => {
         if (!tokensToUse?.access) return null;
         try {
-            const response = await apiClient.get("/auth/users/me/", {
-                headers: { Authorization: `Bearer ${tokensToUse.access}` },
-            });
+            // authApiClient attaches the token and transparently refreshes
+            // it on a 401 before giving up.
+            const response = await authApiClient.get("/auth/users/me/");
             return response.data;
         }catch (error) {
-            console.log("Error fetching user profile:", error);
-            logoutUser();
+            // Only a definitive 401 (refresh already failed inside the
+            // interceptor) ends the session. A network error or a 5xx from
+            // the backend must not log the user out.
+            if (error.response?.status === 401) {
+                logoutUser();
+            } else {
+                setError("Could not reach the server. Check your connection and reload.");
+            }
             return null;
         }
     };

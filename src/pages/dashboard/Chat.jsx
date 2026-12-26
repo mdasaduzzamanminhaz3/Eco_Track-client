@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Ic } from "../../components/ui/Icons";
 import authApiClient from "../../services/auth-api-client";
+import { asList, getStoredTokens } from "../../services/api-utils";
 import { WS_BASE_URL } from "../../services/api-config";
 
 function partnerOf(room, realUserId) {
@@ -36,7 +37,7 @@ export function Chat({ activePickupId = null }) {
         if (userRes.data) setRealUserId(userRes.data.id || userRes.data.pk);
 
         const res = await authApiClient.get("pickups/?chat=true");
-        const activeChats = (Array.isArray(res.data) ? res.data : []).filter(
+        const activeChats = asList(res.data).filter(
           (p) => p.status === "ACCEPTED" || p.status === "COLLECTED",
         );
         setRooms(activeChats);
@@ -68,7 +69,7 @@ export function Chat({ activePickupId = null }) {
       try {
         const res = await authApiClient.get(`pickups/${selectedRoom}/messages/`);
         setMsgs(
-          (Array.isArray(res.data) ? res.data : []).map((m) => {
+          asList(res.data).map((m) => {
             const senderId = m.sender?.id || m.sender?.pk || m.sender;
             return {
               id: m.id,
@@ -89,8 +90,13 @@ export function Chat({ activePickupId = null }) {
     };
     fetchMessages();
 
-    const wsUrl = `${WS_BASE_URL}/ws/chat/${selectedRoom}/?user_id=${realUserId}`;
-    ws.current = new WebSocket(wsUrl);
+    const access = getStoredTokens()?.access;
+    const wsUrl = `${WS_BASE_URL}/ws/chat/${selectedRoom}/?user_id=${realUserId}${
+      access ? `&token=${encodeURIComponent(access)}` : ""
+    }`;
+    ws.current = access
+      ? new WebSocket(wsUrl, ["ecotrack-jwt", access])
+      : new WebSocket(wsUrl);
     ws.current.onmessage = (event) => {
       const data = JSON.parse(event.data);
       if (data.typing !== undefined) {

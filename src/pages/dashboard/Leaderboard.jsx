@@ -1,12 +1,20 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import authApiClient from "../../services/auth-api-client";
+import { asList } from "../../services/api-utils";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Ic } from "../../components/ui/Icons";
 
 function displayName(entry) {
+  // Slim public shape: { id, name, total_points }. Legacy shape nested the
+  // full user under user_details — support both during the transition.
+  if (entry?.name) return entry.name;
   const details = entry?.user_details || {};
-  return details.first_name || details.email?.split("@")[0] || "Eco user";
+  return details.first_name || "Eco user";
+}
+
+function entryId(entry) {
+  return entry?.id ?? entry?.user_details?.id;
 }
 
 export function Leaderboard({ user }) {
@@ -16,7 +24,7 @@ export function Leaderboard({ user }) {
   useEffect(() => {
     authApiClient
       .get("rewards/leaderboard/")
-      .then((res) => setLeaderboard(Array.isArray(res.data) ? res.data : []))
+      .then((res) => setLeaderboard(asList(res.data)))
       .catch((err) => console.error("Failed to fetch leaderboard data:", err))
       .finally(() => setLoading(false));
   }, []);
@@ -51,7 +59,7 @@ export function Leaderboard({ user }) {
                 const name = displayName(entry);
                 const height = first ? "h-20" : rankIndex === 1 ? "h-14" : "h-11";
                 return (
-                  <div key={entry.user_details?.id ?? rankIndex} className="flex w-20 flex-col items-center gap-1.5 sm:w-24">
+                  <div key={entryId(entry) ?? rankIndex} className="flex w-20 flex-col items-center gap-1.5 sm:w-24">
                     {first && (
                       <span className="text-primary dark:text-accent" aria-hidden="true">
                         <Ic n="trophy" s={20} />
@@ -88,11 +96,11 @@ export function Leaderboard({ user }) {
           <section className="card overflow-hidden" aria-label="All rankings">
             <ul className="divide-y divide-line">
               {leaderboard.map((entry, i) => {
-                const isMe = entry.user_details?.id === user?.id;
+                const isMe = entryId(entry) === user?.id;
                 const name = displayName(entry);
                 return (
                   <motion.li
-                    key={entry.user_details?.id ?? i}
+                    key={entryId(entry) ?? i}
                     initial={{ opacity: 0, x: -10 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={{ delay: Math.min(i, 10) * 0.04, duration: 0.3, ease: "easeOut" }}

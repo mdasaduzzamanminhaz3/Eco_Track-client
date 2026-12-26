@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import authApiClient from "../../services/auth-api-client";
+import { asList } from "../../services/api-utils";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Ic } from "../../components/ui/Icons";
 
@@ -33,7 +34,7 @@ export function Notifs() {
     () =>
       authApiClient
         .get("notifications/")
-        .then((res) => (Array.isArray(res.data) ? res.data : [])),
+        .then((res) => asList(res.data)),
     [],
   );
 
