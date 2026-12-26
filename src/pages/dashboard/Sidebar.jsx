@@ -4,6 +4,7 @@ import { Ic } from "../../components/ui/Icons";
 import { Logo } from "../../components/ui/Logo";
 import { useTheme } from "../../hooks/useTheme";
 import { displayNameOf, initialsOf } from "../../components/ui/user-utils";
+import { TabBar } from "../../components/ui/MobileNav";
 
 /* Dark ink rail in both themes — the dispatch-board side of the product.
    Sections labelled in mono, orange bar marks the active page.
@@ -172,28 +173,33 @@ export function Sidebar({ page, setPage, user, onLogout, mobileOpen, onCloseMobi
               aria-hidden="true"
             />
             <motion.aside
-              initial={{ x: -272 }}
-              animate={{ x: 0 }}
-              exit={{ x: -272 }}
-              transition={{ duration: 0.2, ease: "easeOut" }}
-              className="fixed inset-y-0 left-0 z-50 w-64 shadow-xl lg:hidden"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", stiffness: 380, damping: 38 }}
+              className="fixed inset-x-0 bottom-0 z-50 flex max-h-[88dvh] flex-col overflow-hidden rounded-t-3xl shadow-xl lg:hidden"
               aria-label="Dashboard menu"
             >
+              <div className="flex shrink-0 justify-center bg-rail pt-2.5 pb-1" aria-hidden="true">
+                <span className="h-1.5 w-11 rounded-full bg-rail-line" />
+              </div>
               <button
                 type="button"
                 onClick={onCloseMobile}
                 aria-label="Close menu"
-                className="absolute top-3 right-3 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-rail-line text-rail-muted hover:text-rail-ink"
+                className="absolute top-4 right-3 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-rail-line text-rail-muted hover:text-rail-ink"
               >
                 <Ic n="x" s={17} />
               </button>
-              <RailContent
-                page={page}
-                setPage={setPage}
-                user={user}
-                onLogout={onLogout}
-                onNavigate={onCloseMobile}
-              />
+              <div className="min-h-0 flex-1 pb-[env(safe-area-inset-bottom)]">
+                <RailContent
+                  page={page}
+                  setPage={setPage}
+                  user={user}
+                  onLogout={onLogout}
+                  onNavigate={onCloseMobile}
+                />
+              </div>
             </motion.aside>
           </>
         )}
@@ -202,65 +208,36 @@ export function Sidebar({ page, setPage, user, onLogout, mobileOpen, onCloseMobi
   );
 }
 
-/* Mobile bottom tab bar: primary pages, thumb reach. */
-export function BottomBar({ page, setPage, user, unreadCount = 0 }) {
+/* Mobile bottom tab bar: same app shell as the public pages — five
+   thumb tabs, raised orange Pickup in the centre for households,
+   "More" opens the sheet with every page. Tablet keeps it too
+   (dashboard rail only appears at lg). */
+export function BottomBar({ page, setPage, user, unreadCount = 0, onMore }) {
   const isRecycler = user?.role?.toLowerCase() === "recycler";
   const tabs = isRecycler
     ? [
         { k: "recycler-overview", ic: "grid", l: "Jobs" },
         { k: "recycler-history", ic: "clock", l: "History" },
         { k: "chat", ic: "chat", l: "Chat" },
-        { k: "notifications", ic: "bell", l: "Alerts" },
-        { k: "profile", ic: "user", l: "Profile" },
+        { k: "notifications", ic: "bell", l: "Alerts", badge: unreadCount },
+        { k: "more", ic: "menu", l: "More" },
       ]
     : [
         { k: "overview", ic: "grid", l: "Home" },
-        { k: "pickup", ic: "plus", l: "Pickup" },
-        { k: "map", ic: "map", l: "Map" },
         { k: "leaderboard", ic: "trophy", l: "Board" },
+        { k: "pickup", ic: "plus", l: "Pickup", center: true },
         { k: "chat", ic: "chat", l: "Chat" },
-        { k: "profile", ic: "user", l: "Profile" },
+        { k: "more", ic: "menu", l: "More" },
       ];
+  const tabKeys = tabs.map((t) => t.k);
   return (
-    <nav
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-rail-line bg-rail pb-[env(safe-area-inset-bottom)] text-rail-ink lg:hidden"
-      aria-label="Primary"
-    >
-      <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
-        {tabs.map((tab) => {
-          const active = page === tab.k;
-          return (
-            <li key={tab.k}>
-              <button
-                type="button"
-                onClick={() => setPage(tab.k)}
-                aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-[60px] w-full cursor-pointer flex-col items-center justify-center gap-1 text-[11px] font-medium ${
-                  active ? "text-rail-ink" : "text-rail-muted"
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="bottombar-active"
-                    className="absolute inset-x-4 top-0 h-[3px] bg-accent"
-                    aria-hidden="true"
-                    transition={{ type: "spring", stiffness: 500, damping: 40 }}
-                  />
-                )}
-                <span className="relative">
-                  <Ic n={tab.ic} s={20} />
-                  {tab.k === "notifications" && unreadCount > 0 && (
-                    <span className="num absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-[4px] bg-accent px-0.5 text-[10px] font-semibold text-white">
-                      {unreadCount > 9 ? "9+" : unreadCount}
-                    </span>
-                  )}
-                </span>
-                {tab.l}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
+    <TabBar
+      className="lg:hidden"
+      layoutId="dashboard-tab-active"
+      label="Primary"
+      tabs={tabs}
+      activeKey={tabKeys.includes(page) ? page : "more"}
+      onSelect={(key) => (key === "more" ? onMore?.() : setPage(key))}
+    />
   );
 }

@@ -13,7 +13,7 @@ import { Chat } from "./dashboard/Chat";
 import { Notifs } from "./dashboard/Notifs";
 import { BottomBar, Sidebar } from "./dashboard/Sidebar";
 import { initialsOf } from "../components/ui/user-utils";
-import { PageSkeleton } from "../components/ui/Skeleton";
+import { AppSkeleton } from "../components/ui/Skeleton";
 import authApiClient from "../services/auth-api-client";
 import { asList } from "../services/api-utils";
 import { Profile } from "./dashboard/Profile";
@@ -88,14 +88,7 @@ export default function Dashboard({ initialPage = null }) {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-canvas">
-        <header className="flex h-[68px] items-center border-b border-line px-4 sm:px-6">
-          <Logo />
-        </header>
-        <PageSkeleton label="Loading your dashboard" />
-      </div>
-    );
+    return <AppSkeleton label="Loading your dashboard" />;
   }
 
   if (!user) {
@@ -134,10 +127,10 @@ export default function Dashboard({ initialPage = null }) {
 
       <div className="min-w-0 lg:pl-60">
         {/* Top bar */}
-        <header className="sticky top-0 z-20 flex h-[68px] items-center gap-3 border-b border-line bg-canvas px-4 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-2.5 border-b border-line bg-canvas px-4 sm:px-6 lg:h-[68px] lg:gap-3">
           <button
             type="button"
-            className="icon-btn lg:hidden"
+            className="icon-btn hidden md:inline-flex lg:hidden"
             aria-label="Open menu"
             aria-expanded={mobileOpen}
             onClick={() => setMobileOpen(true)}
@@ -185,13 +178,19 @@ export default function Dashboard({ initialPage = null }) {
           </div>
         </header>
 
-        <main className="min-w-0 pb-24 lg:pb-0">
+        <main
+          className={`min-w-0 ${
+            effectivePage === "chat"
+              ? "pb-0"
+              : "pb-[calc(84px+env(safe-area-inset-bottom))] lg:pb-0"
+          }`}
+        >
           <AnimatePresence mode="wait">
             <motion.div
               key={effectivePage}
-              initial={{ opacity: 0, y: 10 }}
+              initial={{ opacity: 0, x: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
+              exit={{ opacity: 0, x: -10 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
             >
               {!isRecycler && effectivePage === "overview" && (
@@ -221,6 +220,7 @@ export default function Dashboard({ initialPage = null }) {
         setPage={setPage}
         user={user}
         unreadCount={unreadCount}
+        onMore={() => setMobileOpen(true)}
       />
     </div>
   );
