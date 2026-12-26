@@ -395,78 +395,100 @@ export function About() {
         {/* Founder */}
         <section className="border-t border-line py-10 md:py-16" aria-labelledby="founder">
           <Reveal>
-            <SectionHead title="Meet the founder" />
-          </Reveal>
-          <div className="grid items-start gap-8 lg:grid-cols-[380px_1fr] lg:gap-14">
-            <Reveal>
-              <figure className="group relative mx-auto max-w-sm lg:mx-0">
-                <div
-                  aria-hidden="true"
-                  className="absolute -top-3 -left-3 h-full w-full border border-accent"
-                />
-                <div className="relative overflow-hidden border border-line bg-soft">
+            <div className="overflow-hidden bg-rail text-rail-ink">
+              <div className="grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+                {/* Photo panel: transparent cutout bottom-anchored on ink,
+                    with a subtle route-line motif behind the subject. */}
+                <figure className="group relative overflow-hidden bg-rail-soft">
+                  <svg
+                    aria-hidden="true"
+                    className="absolute inset-0 h-full w-full opacity-40"
+                    viewBox="0 0 400 500"
+                    preserveAspectRatio="xMidYMid slice"
+                    fill="none"
+                  >
+                    {Array.from({ length: 9 }, (_, i) => (
+                      <line key={`v${i}`} x1={i * 50} y1="0" x2={i * 50} y2="500" stroke="var(--rail-line)" strokeWidth="1" />
+                    ))}
+                    {Array.from({ length: 11 }, (_, i) => (
+                      <line key={`h${i}`} x1="0" y1={i * 50} x2="400" y2={i * 50} stroke="var(--rail-line)" strokeWidth="1" />
+                    ))}
+                    <path
+                      d="M-10 430 H120 V330 H250 V210 H410"
+                      stroke="var(--accent)"
+                      strokeWidth="2"
+                      strokeDasharray="7 7"
+                    />
+                    <circle cx="120" cy="430" r="5" fill="var(--accent)" />
+                    <circle cx="250" cy="210" r="5" fill="var(--rail-ink)" />
+                  </svg>
                   <img
                     src={founderImage}
                     alt="Md Asaduzzaman Minhaz, founder of EcoTrack"
-                    width="600"
-                    height="804"
+                    width="900"
+                    height="1125"
                     loading="lazy"
-                    className="aspect-[3/4] w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+                    className="relative mx-auto block aspect-[4/5] max-h-[520px] w-full object-contain object-bottom transition-transform duration-700 group-hover:scale-[1.02] md:h-full md:max-h-none"
                   />
-                </div>
-                <figcaption className="relative mt-4 flex items-center justify-between gap-3">
-                  <span>
-                    <span className="block font-display text-lg font-extrabold text-ink">
-                      Md Asaduzzaman Minhaz
-                    </span>
-                    <span className="mt-0.5 block font-mono text-[11px] tracking-[0.12em] text-accent uppercase">
-                      Founder &amp; Developer
-                    </span>
-                  </span>
-                  <a
-                    href="https://github.com/mdasaduzzamanminhaz3"
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label="Md Asaduzzaman Minhaz on GitHub"
-                    className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border border-line text-muted transition-colors hover:border-ink/40 hover:text-ink"
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-0 bottom-0 left-0 h-1 bg-accent"
+                  />
+                </figure>
+
+                <div className="flex flex-col justify-center p-6 sm:p-8 lg:p-12">
+                  <h2
+                    id="founder"
+                    className="font-mono text-[11px] font-semibold tracking-[0.18em] text-accent uppercase"
                   >
-                    <Ic n="github" s={17} />
-                  </a>
-                </figcaption>
-              </figure>
-            </Reveal>
-            <Reveal delay={0.1} className="space-y-4 text-[15px] leading-relaxed text-muted md:text-base">
-              <p className="font-display text-xl leading-snug font-bold text-ink sm:text-2xl">
-                “I built EcoTrack so recycling in Bangladesh starts at the doorstep — not at the
-                landfill.”
-              </p>
-              <p>
-                Assalamu alaikum, I am Minhaz — a full-stack developer from Dhaka. EcoTrack began
-                with a simple observation: households around me were already sorting plastic,
-                paper and bottles, but the sorted waste had nowhere dependable to go. The people
-                who collect recyclables, meanwhile, worked hard without a system that treated
-                their work fairly.
-              </p>
-              <p>
-                So I built the system: households schedule a pickup from their phone, a verified
-                recycler collects and weighs the waste at the door, and points are credited for
-                every kilogram at a published rate. Recyclers get organized jobs near them,
-                households earn for doing the right thing, and every kilogram stays out of the
-                landfill.
-              </p>
-              <p>
-                EcoTrack is still growing, area by area. If you are a household, schedule your
-                first pickup. If you collect recyclables, join as a recycler. Together we can
-                make recycling a normal part of life across Bangladesh.
-              </p>
-              <p className="pt-2 font-display text-lg font-extrabold text-ink">
-                Md Asaduzzaman <span className="text-accent">Minhaz</span>
-                <span className="mt-1 block font-sans text-sm font-medium text-muted">
-                  Founder, EcoTrack · Dhaka, Bangladesh
-                </span>
-              </p>
-            </Reveal>
-          </div>
+                    Meet the founder
+                  </h2>
+                  <p className="mt-3 font-display text-3xl leading-tight font-extrabold sm:text-4xl">
+                    Md Asaduzzaman <span className="text-accent">Minhaz</span>
+                  </p>
+                  <p className="mt-2 font-mono text-xs tracking-[0.12em] text-rail-muted uppercase">
+                    Founder &amp; Developer · Dhaka, Bangladesh
+                  </p>
+
+                  <blockquote className="mt-6 border-l-2 border-accent pl-4 font-display text-xl leading-snug font-bold sm:text-2xl">
+                    “I built EcoTrack so recycling in Bangladesh starts at the doorstep — not at
+                    the landfill.”
+                  </blockquote>
+
+                  <div className="mt-5 space-y-4 text-[15px] leading-relaxed text-rail-muted md:text-base">
+                    <p>
+                      Assalamu alaikum, I am Minhaz — a full-stack developer from Dhaka. EcoTrack
+                      began with a simple observation: households around me were already sorting
+                      plastic, paper and bottles, but the sorted waste had nowhere dependable to
+                      go. The people who collect recyclables, meanwhile, worked hard without a
+                      system that treated their work fairly.
+                    </p>
+                    <p>
+                      So I built the system: households schedule a pickup from their phone, a
+                      verified recycler collects and weighs the waste at the door, and points are
+                      credited for every kilogram at a published rate. EcoTrack is still growing,
+                      area by area — together we can make recycling a normal part of life across
+                      Bangladesh.
+                    </p>
+                  </div>
+
+                  <div className="mt-7 flex flex-wrap items-center gap-3">
+                    <a
+                      href="https://github.com/mdasaduzzamanminhaz3"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-11 items-center gap-2 border border-rail-line px-4 py-2.5 text-sm font-semibold text-rail-ink transition-colors hover:border-accent hover:text-accent"
+                    >
+                      <Ic n="github" s={16} /> GitHub
+                    </a>
+                    <span className="inline-flex min-h-11 items-center border border-rail-line px-4 py-2.5 font-mono text-[11px] tracking-[0.12em] text-rail-muted uppercase">
+                      Building EcoTrack, area by area
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </Reveal>
         </section>
 
         {/* CTA */}
