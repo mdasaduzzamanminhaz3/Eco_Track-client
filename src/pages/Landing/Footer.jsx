@@ -6,12 +6,12 @@ import apiClient from "../../services/api-client";
 
 const COLUMNS = [
   {
-    title: "Platform",
+    title: "Service",
     links: [
-      { name: "Features", href: "#features" },
-      { name: "Impact", href: "#impact" },
+      { name: "How it works", href: "#how" },
+      { name: "What we collect", href: "#collect" },
+      { name: "Hubs", href: "#hubs" },
       { name: "Leaderboard", to: "/leaderboard" },
-      { name: "Dashboard", to: "/dashboard" },
     ],
   },
   {
@@ -20,7 +20,7 @@ const COLUMNS = [
       { name: "Sign in", to: "/login" },
       { name: "Create account", to: "/register" },
       { name: "Forgot password", to: "/forgot-password" },
-      { name: "Profile", to: "/profile" },
+      { name: "Dashboard", to: "/dashboard" },
     ],
   },
 ];
@@ -37,7 +37,7 @@ export function Footer() {
       const res = await apiClient.post("/newsletter/", { email: email.trim() });
       setSubscribeState({
         status: "done",
-        message: res.data?.message || "Thanks — you are on the list.",
+        message: res.data?.message || "Subscribed. We will email you when a hub opens near you.",
       });
     } catch {
       setSubscribeState({
@@ -48,21 +48,21 @@ export function Footer() {
   };
 
   return (
-    <footer className="border-t border-line bg-surface">
+    <footer className="border-t border-rail-line bg-rail text-rail-ink">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.4fr]">
           <div>
-            <Logo />
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted">
-              Automating individual and corporate eco-logistics through a smart pick-and-drop
-              system for a sustainable tomorrow.
+            <Logo tone="paper" />
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-rail-muted">
+              Waste pickup for Dhaka households. We weigh at your door, you earn points for
+              every kilogram.
             </p>
             <a
               href="https://github.com/mdasaduzzamanminhaz3/Eco_Track-client"
               target="_blank"
               rel="noreferrer"
               aria-label="EcoTrack on GitHub"
-              className="icon-btn mt-5"
+              className="mt-5 inline-flex h-11 w-11 items-center justify-center rounded-md border border-rail-line text-rail-muted transition-colors hover:border-rail-muted hover:text-rail-ink"
             >
               <Ic n="github" s={16} />
             </a>
@@ -70,16 +70,18 @@ export function Footer() {
 
           {COLUMNS.map((column) => (
             <nav key={column.title} aria-label={column.title}>
-              <h3 className="text-sm font-bold text-ink">{column.title}</h3>
-              <ul className="mt-4 space-y-2.5 text-sm">
+              <h3 className="font-mono text-[11px] font-semibold tracking-[0.14em] text-rail-muted uppercase">
+                {column.title}
+              </h3>
+              <ul className="mt-4 space-y-1 text-sm">
                 {column.links.map((link) => (
                   <li key={link.name}>
                     {link.to ? (
-                      <Link to={link.to} className="text-muted transition-colors hover:text-primary dark:hover:text-accent">
+                      <Link to={link.to} className="inline-flex min-h-9 items-center text-rail-ink/85 transition-colors hover:text-accent">
                         {link.name}
                       </Link>
                     ) : (
-                      <a href={link.href} className="text-muted transition-colors hover:text-primary dark:hover:text-accent">
+                      <a href={link.href} className="inline-flex min-h-9 items-center text-rail-ink/85 transition-colors hover:text-accent">
                         {link.name}
                       </a>
                     )}
@@ -90,12 +92,17 @@ export function Footer() {
           ))}
 
           <div>
-            <h3 className="text-sm font-bold text-ink">Stay updated</h3>
-            <p className="mt-4 text-sm leading-relaxed text-muted">
-              Get notified about new recycling hubs and Green Points expansions.
+            <h3 className="font-mono text-[11px] font-semibold tracking-[0.14em] text-rail-muted uppercase">
+              New hub alerts
+            </h3>
+            <p className="mt-4 text-sm leading-relaxed text-rail-muted">
+              One email when a recycling hub opens in your area. No weekly newsletter.
             </p>
             {subscribeState.status === "done" ? (
-              <p className="mt-4 flex items-center gap-2 rounded-xl bg-accent-soft px-4 py-3 text-sm font-medium text-primary dark:text-accent" role="status">
+              <p
+                className="mt-4 flex items-center gap-2 rounded-md border border-rail-line bg-rail-soft px-4 py-3 text-sm font-medium"
+                role="status"
+              >
                 <Ic n="check" s={15} /> {subscribeState.message}
               </p>
             ) : (
@@ -109,35 +116,29 @@ export function Footer() {
                   required
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  placeholder="Enter email"
-                  className="input min-w-0 flex-1"
+                  placeholder="you@example.com"
+                  className="min-h-11 min-w-0 flex-1 rounded-md border border-rail-line bg-rail-soft px-3.5 py-2.5 text-sm text-rail-ink outline-none placeholder:text-rail-muted/70 focus:border-accent"
                 />
                 <button
                   type="submit"
                   disabled={subscribeState.status === "loading"}
-                  className="btn-primary shrink-0 px-3.5"
-                  aria-label="Subscribe"
+                  className="btn-accent shrink-0 px-4"
                 >
-                  <Ic n="arrow-right" s={16} c="#fff" />
+                  {subscribeState.status === "loading" ? "Sending…" : "Subscribe"}
                 </button>
               </form>
             )}
             {subscribeState.status === "error" && (
-              <p className="mt-2 text-[13px] font-medium text-red-600 dark:text-red-400" role="alert">
+              <p className="mt-2 text-[13px] font-medium text-[#f2a49e]" role="alert">
                 {subscribeState.message}
               </p>
             )}
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-3 border-t border-line pt-6 text-[13px] text-muted sm:flex-row">
-          <p>
-            © {new Date().getFullYear()} <span className="font-semibold text-ink">EcoTrack</span>. Turn waste
-            into impact.
-          </p>
-          <p className="flex items-center gap-1.5">
-            <Ic n="leaf" s={13} c="#059669" /> Built for a greener planet
-          </p>
+        <div className="mt-10 flex flex-col justify-between gap-2 border-t border-rail-line pt-6 font-mono text-[11px] tracking-[0.08em] text-rail-muted uppercase sm:flex-row">
+          <p>© {new Date().getFullYear()} EcoTrack — Dhaka, Bangladesh</p>
+          <p>Collection Sat–Thu · Points paid on actual weight</p>
         </div>
       </div>
     </footer>
