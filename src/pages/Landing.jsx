@@ -12,6 +12,7 @@ import { asList, dedupeCategories } from "../services/api-utils";
 import { Footer } from "./Landing/Footer";
 import { displayNameOf, initialsOf } from "../components/ui/user-utils";
 import { CountUp, Reveal } from "../components/ui/Reveal";
+import { BottomSheet, TabBar } from "../components/ui/MobileNav";
 
 const NAV_LINKS = [
   { label: "How it works", href: "#how" },
@@ -43,8 +44,8 @@ function useLandingData() {
 /* Clean section heading — title stands alone, no numbered eyebrow. */
 function SectionHead({ title, note }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
-      <h2 className="text-3xl font-extrabold text-ink sm:text-4xl">{title}</h2>
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3 md:mb-8">
+      <h2 className="text-[26px] font-extrabold text-ink sm:text-4xl">{title}</h2>
       {note && <p className="max-w-sm text-sm leading-relaxed text-muted">{note}</p>}
     </div>
   );
@@ -423,6 +424,7 @@ export function Landing() {
   const [activeSection, setActiveSection] = useState("");
   const [scrolled, setScrolled] = useState(false);
   const [openFaq, setOpenFaq] = useState(0);
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -461,11 +463,39 @@ export function Landing() {
   const handleLogout = () => {
     logoutUser();
     setMenuOpen(false);
+    setSheetOpen(false);
     navigate("/", { replace: true });
   };
 
+  /* Mobile bottom tabs: Home / Collect / Pickup (raised centre) /
+     Board / More sheet — native-app thumb navigation. */
+  const goSection = (hash) => {
+    setSheetOpen(false);
+    if (!hash) {
+      setActiveSection("");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    setActiveSection(hash);
+    document.querySelector(hash)?.scrollIntoView({ behavior: "smooth" });
+  };
+  const onTab = (key) => {
+    if (key === "home") goSection("");
+    else if (key === "collect") goSection("#collect");
+    else if (key === "board") goSection("#leaderboard");
+    else if (key === "pickup") navigate(pickupTarget);
+    else if (key === "more") setSheetOpen(true);
+  };
+  const activeTab = sheetOpen
+    ? "more"
+    : activeSection === "#collect"
+      ? "collect"
+      : activeSection === "#leaderboard"
+        ? "board"
+        : "home";
+
   return (
-    <div className="min-h-screen overflow-x-clip bg-canvas text-ink">
+    <div className="min-h-dvh overflow-x-clip bg-canvas pb-[calc(64px+env(safe-area-inset-bottom))] text-ink md:pb-0">
       {/* Navbar: one clear bar, profile dropdown when logged in. */}
       <header
         className={`sticky top-0 z-50 border-b bg-canvas transition-shadow duration-300 ${
@@ -473,11 +503,11 @@ export function Landing() {
         }`}
       >
         <div
-          className={`mx-auto flex max-w-6xl items-center gap-4 px-4 transition-[height] duration-300 sm:px-6 lg:gap-8 ${
-            scrolled ? "h-16" : "h-[76px]"
+          className={`mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 transition-[height] duration-300 sm:px-6 md:gap-4 lg:gap-8 ${
+            scrolled ? "md:h-16" : "md:h-[76px]"
           }`}
         >
-          <Logo className="shrink-0 [&_span]:text-[22px]" />
+          <Logo className="shrink-0 [&_span]:text-[19px] md:[&_span]:text-[22px]" />
           <nav className="hidden items-center gap-7 text-[15px] font-medium text-muted lg:flex" aria-label="Main">
             {NAV_LINKS.map((link) => {
               const active = activeSection === link.href;
@@ -516,14 +546,14 @@ export function Landing() {
               <>
                 <Link
                   to="/login"
-                  className="hidden min-h-11 items-center rounded-md px-3 text-[15px] font-semibold text-ink transition-colors hover:bg-soft sm:flex"
+                  className="flex min-h-11 items-center rounded-md px-2.5 text-[15px] font-semibold text-ink transition-colors hover:bg-soft sm:px-3"
                 >
                   Log in
                 </Link>
                 <button
                   type="button"
                   onClick={() => navigate(pickupTarget)}
-                  className="btn-accent px-4 sm:px-5"
+                  className="btn-accent hidden px-5 md:inline-flex"
                 >
                   Schedule pickup
                 </button>
@@ -531,7 +561,7 @@ export function Landing() {
             )}
             <button
               type="button"
-              className="icon-btn lg:hidden"
+              className="icon-btn hidden md:inline-flex lg:hidden"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
               aria-controls="mobile-nav"
@@ -628,25 +658,25 @@ export function Landing() {
       {/* Hero: full-bleed crafted route-map backdrop behind the copy. */}
       <section className="relative overflow-hidden border-b border-line">
         <HeroBackdrop />
-        <div className="relative mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
+        <div className="relative mx-auto grid max-w-6xl gap-8 px-4 py-8 sm:px-6 md:py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
           <motion.div
             initial={{ opacity: 0, y: 18 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: [0.22, 0.61, 0.36, 1] }}
           >
-            <h1 className="text-[42px] leading-[1.02] font-extrabold text-balance sm:text-6xl">
+            <h1 className="text-[34px] leading-[1.05] font-extrabold text-balance sm:text-6xl">
               Schedule a pickup. We weigh it at your door.
             </h1>
-            <p className="mt-5 max-w-lg text-[17px] leading-relaxed text-muted">
+            <p className="mt-4 max-w-lg text-base leading-relaxed text-muted md:mt-5 md:text-[17px]">
               A verified recycler collects your sorted waste, weighs it in front of you, and
               you earn points for every kilogram. 500 points buys a voucher. No fee for
               households, anywhere in Bangladesh we collect.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <button type="button" onClick={() => navigate(pickupTarget)} className="btn-accent px-6">
+            <div className="mt-6 flex flex-wrap gap-3 md:mt-8">
+              <button type="button" onClick={() => navigate(pickupTarget)} className="btn-accent flex-1 px-6 sm:flex-none">
                 Schedule a pickup <Ic n="arrow" s={16} c="#fff" />
               </button>
-              <a href="#collect" className="btn-outline px-6">
+              <a href="#collect" className="btn-outline flex-1 px-6 sm:flex-none">
                 What we collect
               </a>
             </div>
@@ -704,7 +734,7 @@ export function Landing() {
 
       <main className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Stats ledger band */}
-        <section aria-label="Service numbers" className="py-10">
+        <section aria-label="Service numbers" className="py-6 md:py-10">
           {stats ? (
             <dl className="grid grid-cols-2 border-y border-line lg:grid-cols-4">
               {[
@@ -734,29 +764,29 @@ export function Landing() {
         </section>
 
         {/* How it works — arrows travel step to step */}
-        <section id="how" className="scroll-mt-24 border-t border-line py-14">
+        <section id="how" className="scroll-mt-20 border-t border-line py-10 md:scroll-mt-24 md:py-14">
           <SectionHead title="How it works" />
           <HowItWorks />
         </section>
 
         {/* What we collect */}
-        <section id="collect" className="scroll-mt-24 border-t border-line py-14">
+        <section id="collect" className="scroll-mt-20 border-t border-line py-10 md:scroll-mt-24 md:py-14">
           <SectionHead
             title="What we collect"
             note="Rates are set per category. Points are paid on the actual weight at your door, not the estimate."
           />
           {categories ? (
             categories.length ? (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
                 {categories.map((cat, i) => (
                   <Reveal key={cat.id} delay={i * 0.06} className="h-full">
-                    <article className="flex h-full flex-col border border-line bg-surface p-5 transition duration-300 hover:-translate-y-0.5 hover:border-ink/35 hover:shadow-[0_14px_30px_-20px_rgba(28,36,32,0.45)]">
+                    <article className="flex h-full flex-col rounded-[14px] border border-line bg-surface p-4 transition duration-300 hover:-translate-y-0.5 hover:border-ink/35 hover:shadow-[0_14px_30px_-20px_rgba(28,36,32,0.45)] sm:p-5 lg:rounded-none">
                       <div className="flex items-start justify-between gap-3">
                         <span className="border border-line bg-canvas p-2.5 text-primary">
                           <CategoryIcon name={cat.name} size={26} />
                         </span>
                         <p className="text-right">
-                          <span className="num text-[26px] leading-none font-semibold text-accent">
+                          <span className="num text-xl leading-none font-semibold text-accent sm:text-[26px]">
                             {cat.points_multiplier}
                           </span>
                           <span className="mt-1 block font-mono text-[10px] tracking-[0.1em] text-muted uppercase">
@@ -764,8 +794,8 @@ export function Landing() {
                           </span>
                         </p>
                       </div>
-                      <h3 className="mt-4 text-lg font-bold text-ink">{cat.name}</h3>
-                      <p className="mt-1 flex-1 text-sm leading-relaxed text-muted">
+                      <h3 className="mt-3 text-base font-bold text-ink sm:mt-4 sm:text-lg">{cat.name}</h3>
+                      <p className="mt-1 flex-1 text-[13px] leading-relaxed text-muted sm:text-sm">
                         {categoryExample(cat.name)}
                       </p>
                       <p className="num mt-4 border-t border-line pt-3 text-[13px] text-muted">
@@ -785,7 +815,7 @@ export function Landing() {
           ) : (
             <SkeletonRegion
               label="Loading categories"
-              className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"
             >
               {Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="border border-line bg-surface p-5">
@@ -803,7 +833,7 @@ export function Landing() {
         </section>
 
         {/* Leaderboard — top 3 only */}
-        <section id="leaderboard" className="scroll-mt-24 border-t border-line py-14">
+        <section id="leaderboard" className="scroll-mt-20 border-t border-line py-10 md:scroll-mt-24 md:py-14">
           <SectionHead
             title="Leaderboard"
             note="The top three households by points earned from collected pickups."
@@ -888,7 +918,7 @@ export function Landing() {
         </section>
 
         {/* For recyclers */}
-        <section id="recyclers" className="scroll-mt-24 pb-14">
+        <section id="recyclers" className="scroll-mt-20 pb-10 md:scroll-mt-24 md:pb-14">
           <Reveal>
             <div className="grid-pattern bg-rail px-5 py-10 text-rail-ink sm:px-10 sm:py-12 lg:grid-cols-[1fr_1.15fr] lg:gap-14">
               <div>
@@ -952,7 +982,7 @@ export function Landing() {
         </section>
 
         {/* FAQ */}
-        <section id="faq" className="scroll-mt-24 border-t border-line py-14">
+        <section id="faq" className="scroll-mt-20 border-t border-line py-10 md:scroll-mt-24 md:py-14">
           <SectionHead title="Questions" />
           <div className="ledger bg-surface px-4 sm:px-5">
             {[
@@ -989,7 +1019,7 @@ export function Landing() {
         </section>
 
         {/* Final CTA */}
-        <section className="pb-16">
+        <section className="pb-10 md:pb-16">
           <Reveal>
             <div className="flex flex-wrap items-center justify-between gap-5 border border-ink bg-accent px-5 py-8 text-white sm:px-10">
               <div>
@@ -1011,6 +1041,101 @@ export function Landing() {
       </main>
 
       <Footer />
+
+      {/* Mobile app shell: bottom tabs + More bottom sheet */}
+      <TabBar
+        layoutId="landing-tab-active"
+        activeKey={activeTab}
+        onSelect={onTab}
+        tabs={[
+          { k: "home", ic: "grid", l: "Home" },
+          { k: "collect", ic: "recycle", l: "Collect" },
+          { k: "pickup", ic: "plus", l: "Pickup", center: true },
+          { k: "board", ic: "trophy", l: "Board" },
+          { k: "more", ic: "menu", l: "More" },
+        ]}
+      />
+      <BottomSheet open={sheetOpen} onClose={() => setSheetOpen(false)} label="More">
+        <div className="px-4 pt-2 pb-6">
+          {user ? (
+            <div className="flex items-center gap-3 border-b border-line pb-4">
+              <span
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-primary font-display text-[13px] font-extrabold text-on-primary"
+                aria-hidden="true"
+              >
+                {initialsOf(user)}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate font-display text-[15px] font-bold text-ink">
+                  {displayNameOf(user)}
+                </span>
+                <span className="block truncate text-[13px] text-muted">{user?.email}</span>
+              </span>
+            </div>
+          ) : (
+            <p className="border-b border-line pb-4 font-display text-lg font-extrabold text-ink">
+              Eco<span className="text-accent">Track</span>
+              <span className="mt-0.5 block font-sans text-[13px] font-medium text-muted">
+                Waste pickup across Bangladesh
+              </span>
+            </p>
+          )}
+          <ul className="divide-y divide-line">
+            {[
+              ["#how", "package", "How it works"],
+              ["#collect", "recycle", "What we collect"],
+              ["#leaderboard", "trophy", "Leaderboard"],
+              ["#recyclers", "location", "For recyclers"],
+              ["#faq", "chat", "Questions"],
+              ["#about", "leaf", "About us"],
+            ].map(([hash, icon, label]) => (
+              <li key={hash}>
+                <button
+                  type="button"
+                  onClick={() => goSection(hash)}
+                  className="flex min-h-14 w-full cursor-pointer items-center gap-3 text-left text-base font-semibold text-ink transition-colors active:bg-soft"
+                >
+                  <span className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-soft text-primary">
+                    <Ic n={icon} s={18} />
+                  </span>
+                  {label}
+                  <span className="ml-auto text-muted">
+                    <Ic n="arrow" s={15} />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 grid gap-2.5">
+            {user ? (
+              <>
+                <Link to="/dashboard" className="btn-primary w-full" onClick={() => setSheetOpen(false)}>
+                  Dashboard <Ic n="arrow" s={15} />
+                </Link>
+                <button type="button" className="btn-ghost w-full" onClick={handleLogout}>
+                  <Ic n="logout" s={15} /> Log out
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn-accent w-full"
+                  onClick={() => {
+                    setSheetOpen(false);
+                    navigate(pickupTarget);
+                  }}
+                >
+                  Schedule a pickup
+                </button>
+                <Link to="/login" className="btn-outline w-full" onClick={() => setSheetOpen(false)}>
+                  Log in
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </BottomSheet>
     </div>
   );
 }

@@ -2,8 +2,7 @@ import { Suspense, lazy, useEffect } from "react";
 import { Route, Routes, useLocation } from "react-router-dom";
 import { Landing } from "../pages/Landing";
 import ProtectedRoute from "./ProtectedRoute";
-import { Logo } from "../components/ui/Logo";
-import { PageSkeleton } from "../components/ui/Skeleton";
+import { AppSkeleton } from "../components/ui/Skeleton";
 
 // Route-level code splitting: auth + dashboard (incl. Leaflet) load on demand.
 const Login = lazy(() => import("../pages/Login").then((m) => ({ default: m.Login })));
@@ -19,14 +18,7 @@ const Dashboard = lazy(() => import("../pages/Dashboard"));
 const NotFound = lazy(() => import("../pages/NotFound"));
 
 function PageFallback() {
-  return (
-    <div className="min-h-screen bg-canvas">
-      <header className="flex h-[68px] items-center border-b border-line px-4 sm:px-6">
-        <Logo />
-      </header>
-      <PageSkeleton label="Loading page" />
-    </div>
-  );
+  return <AppSkeleton label="Loading page" />;
 }
 
 /* Route changes start at the top; hash links scroll to their section.

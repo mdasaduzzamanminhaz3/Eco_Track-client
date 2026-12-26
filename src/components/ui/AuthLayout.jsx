@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Ic } from "./Icons";
 import { Logo } from "./Logo";
 import { ThemeToggle } from "./ThemeToggle";
@@ -72,23 +73,34 @@ export function AuthLayout({ title, subtitle, children, footer }) {
         </div>
       </aside>
 
-      <main className="relative flex items-center justify-center px-4 py-10 sm:px-6">
-        <div className="absolute top-4 right-4">
+      <main className="relative flex min-h-dvh flex-col lg:min-h-0">
+        {/* Mobile app header: back, brand, theme — no tab bar on auth,
+            like a real app's sign-in screen. */}
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-1 border-b border-line bg-canvas px-2 lg:hidden">
+          <Link
+            to="/"
+            aria-label="Back to home"
+            className="flex h-11 w-11 items-center justify-center rounded-[10px] text-ink transition-colors active:bg-soft"
+          >
+            <Ic n="chevron-left" s={20} />
+          </Link>
+          <Logo className="[&_span]:text-[19px]" />
+          <span className="ml-auto">
+            <ThemeToggle />
+          </span>
+        </header>
+        <div className="absolute top-4 right-4 hidden lg:block">
           <ThemeToggle />
         </div>
+        <div className="flex flex-1 items-start justify-center px-4 py-6 sm:px-6 lg:items-center lg:py-10">
         <div className="w-full max-w-md">
-          <div className="mb-8 lg:hidden">
-            <Logo />
-            <p className="mt-3 font-mono text-[11px] tracking-[0.1em] text-muted uppercase">
-              Waste pickup — Bangladesh
-            </p>
-          </div>
-          <div className="border border-line bg-surface p-6 sm:p-8">
+          <div className="rounded-[14px] border border-line bg-surface p-5 sm:p-8 lg:rounded-none">
             <h1 className="text-[26px] font-extrabold text-ink">{title}</h1>
             {subtitle && <p className="mt-1.5 text-sm leading-relaxed text-muted">{subtitle}</p>}
             <div className="mt-6">{children}</div>
           </div>
-          {footer && <div className="mt-5 text-center text-sm text-muted">{footer}</div>}
+          {footer && <div className="mt-5 pb-[env(safe-area-inset-bottom)] text-center text-sm text-muted">{footer}</div>}
+        </div>
         </div>
       </main>
     </div>
