@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Ic } from "../../components/ui/Icons";
 import { Logo } from "../../components/ui/Logo";
+import apiClient from "../../services/api-client";
 
 const COLUMNS = [
   {
@@ -26,13 +27,24 @@ const COLUMNS = [
 
 export function Footer() {
   const [email, setEmail] = useState("");
-  const [subscribed, setSubscribed] = useState(false);
+  const [subscribeState, setSubscribeState] = useState({ status: "idle", message: "" });
 
-  const handleSubscribe = (event) => {
+  const handleSubscribe = async (event) => {
     event.preventDefault();
-    if (!email.trim()) return;
-    // No newsletter endpoint yet — acknowledge locally only.
-    setSubscribed(true);
+    if (!email.trim() || subscribeState.status === "loading") return;
+    setSubscribeState({ status: "loading", message: "" });
+    try {
+      const res = await apiClient.post("/newsletter/", { email: email.trim() });
+      setSubscribeState({
+        status: "done",
+        message: res.data?.message || "Thanks — you are on the list.",
+      });
+    } catch {
+      setSubscribeState({
+        status: "error",
+        message: "Could not subscribe right now. Please try again.",
+      });
+    }
   };
 
   return (
@@ -82,9 +94,9 @@ export function Footer() {
             <p className="mt-4 text-sm leading-relaxed text-muted">
               Get notified about new recycling hubs and Green Points expansions.
             </p>
-            {subscribed ? (
+            {subscribeState.status === "done" ? (
               <p className="mt-4 flex items-center gap-2 rounded-xl bg-accent-soft px-4 py-3 text-sm font-medium text-primary dark:text-accent" role="status">
-                <Ic n="check" s={15} /> Thanks — you are on the list.
+                <Ic n="check" s={15} /> {subscribeState.message}
               </p>
             ) : (
               <form onSubmit={handleSubscribe} className="mt-4 flex gap-2">
@@ -100,10 +112,20 @@ export function Footer() {
                   placeholder="Enter email"
                   className="input min-w-0 flex-1"
                 />
-                <button type="submit" className="btn-primary shrink-0 px-3.5" aria-label="Subscribe">
+                <button
+                  type="submit"
+                  disabled={subscribeState.status === "loading"}
+                  className="btn-primary shrink-0 px-3.5"
+                  aria-label="Subscribe"
+                >
                   <Ic n="arrow-right" s={16} c="#fff" />
                 </button>
               </form>
+            )}
+            {subscribeState.status === "error" && (
+              <p className="mt-2 text-[13px] font-medium text-red-600 dark:text-red-400" role="alert">
+                {subscribeState.message}
+              </p>
             )}
           </div>
         </div>

@@ -4,6 +4,8 @@ import L from "leaflet";
 import { Ic } from "../../components/ui/Icons";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { useTheme } from "../../hooks/useTheme";
+import apiClient from "../../services/api-client";
+import { asList } from "../../services/api-utils";
 
 // Custom marker (avoids Leaflet's default icon path issue in bundlers).
 const createCustomIcon = (color, isUser = false) =>
@@ -31,32 +33,72 @@ function ChangeView({ center, zoom }) {
   return null;
 }
 
-// Demo recycling hubs around Dhaka (no hubs endpoint yet).
-const CENTERS = [
-  { n: "GreenCycle Hub", d: "0.8 km", t: "Plastic, Paper", r: 4.8, lat: 23.7461, lng: 90.3742 },
-  { n: "EcoRecycle Center", d: "1.4 km", t: "Metal, Glass", r: 4.6, lat: 23.7925, lng: 90.4156 },
-  { n: "Nature's Loop", d: "2.1 km", t: "Organic, Plastic", r: 4.9, lat: 23.8069, lng: 90.3687 },
-  { n: "Urban Green Co.", d: "3.2 km", t: "All types", r: 4.7, lat: 23.8683, lng: 90.4004 },
-];
+const DHAKA_CENTER = [23.777176, 90.399452];
 
-const USER_LOCATION = { lat: 23.7561, lng: 90.3842 };
+function distanceKm(from, hub) {
+  if (!from) return null;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(Number(hub.latitude) - from.lat);
+  const dLng = toRad(Number(hub.longitude) - from.lng);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(from.lat)) * Math.cos(toRad(Number(hub.latitude))) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 export function MapView() {
   const { dark } = useTheme();
-  const [mapCenter, setMapCenter] = useState([23.7461, 90.3742]);
-  const [zoomLevel, setZoomLevel] = useState(13);
+  const [hubs, setHubs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [userLocation, setUserLocation] = useState(null);
+  const [mapCenter, setMapCenter] = useState(DHAKA_CENTER);
+  const [zoomLevel, setZoomLevel] = useState(12);
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState(CENTERS[0].n);
+  const [selected, setSelected] = useState(null);
 
-  const filtered = CENTERS.filter(
-    (c) =>
-      c.n.toLowerCase().includes(query.toLowerCase()) ||
-      c.t.toLowerCase().includes(query.toLowerCase()),
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get("/hubs/")
+      .then((res) => {
+        if (!active) return;
+        const data = asList(res.data);
+        setHubs(data);
+        if (data[0]) {
+          setSelected(data[0].id);
+          setMapCenter([Number(data[0].latitude), Number(data[0].longitude)]);
+          setZoomLevel(13);
+        }
+      })
+      .catch((err) => console.error("Failed to load hubs:", err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    // "You" marker only from real geolocation, when the user grants it.
+    navigator.geolocation?.getCurrentPosition(
+      (pos) => {
+        if (active) {
+          setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        }
+      },
+      () => {},
+      { timeout: 8000 },
+    );
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const filtered = hubs.filter(
+    (hub) =>
+      hub.name.toLowerCase().includes(query.toLowerCase()) ||
+      (hub.accepted_categories || "").toLowerCase().includes(query.toLowerCase()) ||
+      (hub.address || "").toLowerCase().includes(query.toLowerCase()),
   );
 
   const focusHub = (hub) => {
-    setSelected(hub.n);
-    setMapCenter([hub.lat, hub.lng]);
+    setSelected(hub.id);
+    setMapCenter([Number(hub.latitude), Number(hub.longitude)]);
     setZoomLevel(14);
   };
 
@@ -81,33 +123,37 @@ export function MapView() {
           </div>
           <ul className="max-h-64 flex-1 space-y-2 overflow-y-auto p-3 lg:max-h-none">
             {filtered.map((hub) => (
-              <li key={hub.n}>
+              <li key={hub.id}>
                 <button
                   type="button"
                   onClick={() => focusHub(hub)}
-                  aria-pressed={selected === hub.n}
+                  aria-pressed={selected === hub.id}
                   className={`w-full cursor-pointer rounded-xl border p-3.5 text-left transition-colors ${
-                    selected === hub.n
+                    selected === hub.id
                       ? "border-accent/50 bg-accent-soft"
                       : "border-line bg-surface hover:bg-soft"
                   }`}
                 >
-                  <span className="block text-sm font-semibold text-ink">{hub.n}</span>
+                  <span className="block text-sm font-semibold text-ink">{hub.name}</span>
                   <span className="mt-1 flex items-center gap-2 text-xs text-muted">
                     <span className="inline-flex items-center gap-1">
-                      <Ic n="location" s={12} /> {hub.d}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Ic n="star" s={12} c="#f59e0b" /> {hub.r}
+                      <Ic n="location" s={12} /> {hub.address || "Dhaka"}
+                      {distanceKm(userLocation, hub) !== null &&
+                        ` · ${distanceKm(userLocation, hub).toFixed(1)} km`}
                     </span>
                   </span>
                   <span className="mt-1 block text-xs font-medium text-primary dark:text-accent">
-                    Accepts: {hub.t}
+                    Accepts: {hub.accepted_categories || "All types"}
                   </span>
                 </button>
               </li>
             ))}
-            {filtered.length === 0 && (
+            {loading && (
+              <li className="py-6 text-center text-sm text-muted" role="status">
+                Loading hubs…
+              </li>
+            )}
+            {!loading && filtered.length === 0 && (
               <li className="py-6 text-center text-sm text-muted">No hubs match your search.</li>
             )}
           </ul>
@@ -125,17 +171,24 @@ export function MapView() {
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
             />
             <ChangeView center={mapCenter} zoom={zoomLevel} />
-            <Marker position={[USER_LOCATION.lat, USER_LOCATION.lng]} icon={createCustomIcon("#059669", true)}>
-              <Popup>
-                <span className="font-semibold">You are here</span>
-              </Popup>
-            </Marker>
-            {CENTERS.map((hub) => (
-              <Marker key={hub.n} position={[hub.lat, hub.lng]} icon={createCustomIcon("#059669", false)}>
+            {userLocation && (
+              <Marker position={[userLocation.lat, userLocation.lng]} icon={createCustomIcon("#059669", true)}>
                 <Popup>
-                  <strong>{hub.n}</strong>
+                  <span className="font-semibold">You are here</span>
+                </Popup>
+              </Marker>
+            )}
+            {hubs.map((hub) => (
+              <Marker
+                key={hub.id}
+                position={[Number(hub.latitude), Number(hub.longitude)]}
+                icon={createCustomIcon("#059669", false)}
+                eventHandlers={{ click: () => setSelected(hub.id) }}
+              >
+                <Popup>
+                  <strong>{hub.name}</strong>
                   <br />
-                  <span style={{ fontSize: 11 }}>Accepts: {hub.t}</span>
+                  <span style={{ fontSize: 11 }}>Accepts: {hub.accepted_categories || "All types"}</span>
                 </Popup>
               </Marker>
             ))}
