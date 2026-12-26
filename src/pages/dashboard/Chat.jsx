@@ -168,7 +168,7 @@ export function Chat({ activePickupId = null }) {
   const currentPartner = currentRoom ? partnerOf(currentRoom, realUserId) : null;
 
   return (
-    <div className="mx-auto grid h-[calc(100dvh-68px-60px)] max-w-6xl gap-4 p-4 sm:p-6 lg:h-[calc(100dvh-68px)] lg:grid-cols-[300px_1fr] lg:p-7">
+    <div className="mx-auto grid h-[calc(100dvh-68px-60px-env(safe-area-inset-bottom))] max-w-6xl gap-4 p-4 sm:p-6 lg:h-[calc(100dvh-68px)] lg:grid-cols-[300px_1fr] lg:p-7">
       {/* Conversation list */}
       <section
         className={`card min-h-0 flex-col overflow-hidden ${showConversation ? "hidden lg:flex" : "flex"}`}
@@ -261,6 +261,11 @@ export function Chat({ activePickupId = null }) {
                   <SkeletonBlock className="h-10 w-2/5" />
                   <SkeletonBlock className="ml-auto h-10 w-3/5" />
                 </SkeletonRegion>
+              )}
+              {!loadingMsgs && msgs.length === 0 && (
+                <p className="py-10 text-center text-sm text-muted">
+                  No messages yet. Say hello and agree on a pickup time.
+                </p>
               )}
               {!loadingMsgs && msgs.map((m) => (
                 <motion.div

@@ -14,14 +14,20 @@ const Pickups = () => {
   const [cancellingId, setCancellingId] = useState(null);
   const [confirmId, setConfirmId] = useState(null);
   const [cancelError, setCancelError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
+    let active = true;
     authApiClient
       .get("pickups/")
-      .then((res) => setPickups(asList(res.data)))
-      .catch((err) => console.error("Failed to fetch pickups:", err))
-      .finally(() => setLoading(false));
-  }, []);
+      .then((res) => active && setPickups(asList(res.data)))
+      .catch(() => active && setLoadFailed(true))
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   const handleCancel = async (pickupId) => {
     setCancellingId(pickupId);
@@ -59,6 +65,23 @@ const Pickups = () => {
 
       {loading ? (
         <SkeletonRows rows={4} label="Loading your pickups" />
+      ) : loadFailed ? (
+        <div className="py-6 text-center">
+          <p className="text-sm text-muted" role="alert">
+            Could not load your pickups. Check your connection.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setLoading(true);
+              setLoadFailed(false);
+              setReloadKey((k) => k + 1);
+            }}
+            className="btn-outline mt-3 px-4"
+          >
+            Try again
+          </button>
+        </div>
       ) : displayed.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted">
           No pickup requests yet. Create your first one from “New pickup”.
@@ -66,7 +89,7 @@ const Pickups = () => {
       ) : (
         <ul className="divide-y divide-line">
           {displayed.map((p) => (
-            <li key={p.id} className="flex items-center justify-between gap-3 py-3">
+            <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-medium text-ink">
                   {p.category_detail?.name || "General waste"}
@@ -87,14 +110,14 @@ const Pickups = () => {
                         type="button"
                         disabled={cancellingId === p.id}
                         onClick={() => handleCancel(p.id)}
-                        className="cursor-pointer text-[12px] font-bold text-danger hover:underline disabled:opacity-60"
+                        className="flex min-h-11 cursor-pointer items-center px-2 text-[13px] font-bold text-danger hover:underline disabled:opacity-60"
                       >
                         {cancellingId === p.id ? "Cancelling…" : "Confirm cancel"}
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmId(null)}
-                        className="cursor-pointer text-[12px] font-semibold text-muted hover:underline"
+                        className="flex min-h-11 cursor-pointer items-center px-2 text-[13px] font-semibold text-muted hover:underline"
                       >
                         Keep
                       </button>
@@ -103,7 +126,7 @@ const Pickups = () => {
                     <button
                       type="button"
                       onClick={() => setConfirmId(p.id)}
-                      className="cursor-pointer text-[12px] font-semibold text-muted hover:text-danger hover:underline"
+                      className="flex min-h-11 cursor-pointer items-center px-2 text-[13px] font-semibold text-muted hover:text-danger hover:underline"
                     >
                       Cancel
                     </button>

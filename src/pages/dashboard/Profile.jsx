@@ -250,17 +250,17 @@ export function Profile({ user }) {
             <p className="mt-1.5 text-xs text-muted">Email cannot be changed here.</p>
           </div>
 
-          <div className="mt-6 flex flex-wrap justify-end gap-2.5">
+          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:justify-end">
             {!isEditing ? (
-              <button type="button" onClick={() => setIsEditing(true)} className="btn-primary">
+              <button type="button" onClick={() => setIsEditing(true)} className="btn-primary w-full sm:w-auto">
                 Edit profile
               </button>
             ) : (
               <>
-                <button type="button" onClick={handleCancel} className="btn-outline">
+                <button type="button" onClick={handleCancel} className="btn-outline w-full sm:w-auto">
                   Cancel
                 </button>
-                <button type="button" onClick={handleSave} disabled={saving} className="btn-primary">
+                <button type="button" onClick={handleSave} disabled={saving} className="btn-primary w-full sm:w-auto">
                   {saving ? "Saving…" : "Save changes"}
                 </button>
               </>

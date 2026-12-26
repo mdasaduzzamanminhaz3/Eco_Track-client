@@ -51,6 +51,7 @@ export function MapView() {
   const { dark } = useTheme();
   const [hubs, setHubs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [userLocation, setUserLocation] = useState(null);
   const [mapCenter, setMapCenter] = useState(DHAKA_CENTER);
   const [zoomLevel, setZoomLevel] = useState(12);
@@ -71,7 +72,7 @@ export function MapView() {
           setZoomLevel(13);
         }
       })
-      .catch((err) => console.error("Failed to load hubs:", err))
+      .catch(() => active && setLoadFailed(true))
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -161,7 +162,11 @@ export function MapView() {
               </li>
             ))}
             {!loading && filtered.length === 0 && (
-              <li className="px-4 py-6 text-sm text-muted">No hubs match your search.</li>
+              <li className="px-4 py-6 text-sm text-muted">
+                {loadFailed
+                  ? "Could not load hubs. Check your connection and refresh."
+                  : "No hubs match your search."}
+              </li>
             )}
           </ul>
         </section>

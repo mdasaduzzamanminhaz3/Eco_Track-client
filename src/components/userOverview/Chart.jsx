@@ -9,20 +9,28 @@ const Chart = () => {
   const chartLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const [wallet, setWallet] = useState(null);
   const [loaded, setLoaded] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [weekStart] = useState(() => Date.now() - 7 * 24 * 60 * 60 * 1000);
 
   useEffect(() => {
     authApiClient
       .get("rewards/my-wallet/")
       .then((res) => setWallet(res.data))
-      .catch((err) => console.error("Failed to fetch wallet data:", err))
+      .catch(() => setFailed(true))
       .finally(() => setLoaded(true));
   }, []);
 
   const getWeeklyData = () => {
     const weeklyPoints = new Array(7).fill(0);
     if (!wallet || !Array.isArray(wallet.transactions)) return weeklyPoints;
+    const weekAgo = weekStart;
     wallet.transactions.forEach((t) => {
-      if (t.created_at && typeof t.points === "number") {
+      if (
+        t.created_at &&
+        typeof t.points === "number" &&
+        t.points > 0 &&
+        new Date(t.created_at).getTime() >= weekAgo
+      ) {
         const date = new Date(t.created_at);
         let dayIndex = date.getDay();
         dayIndex = dayIndex === 0 ? 6 : dayIndex - 1;
@@ -52,7 +60,11 @@ const Chart = () => {
           </div>
           <span className="badge shrink-0">This week</span>
         </div>
-        {loaded ? (
+        {failed ? (
+          <p className="py-10 text-center text-sm text-muted" role="alert">
+            Could not load your points activity. Refresh to try again.
+          </p>
+        ) : loaded ? (
           <AreaChart data={getWeeklyData()} labels={chartLabels} />
         ) : (
           <SkeletonRegion label="Loading points chart" className="flex h-44 items-end gap-3 px-2">
@@ -68,7 +80,7 @@ const Chart = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.22, duration: 0.35, ease: "easeOut" }}
         className="card flex flex-col p-5"
-        aria-label="Sustainability score"
+        aria-label="Points progress"
       >
         <h3 className="text-[17px] font-bold text-ink">Points progress</h3>
         <div className="flex flex-1 items-center justify-center py-2">

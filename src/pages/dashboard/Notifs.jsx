@@ -31,6 +31,7 @@ export function Notifs({ setPage }) {
   const [notifications, setNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [marking, setMarking] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const loadNotifications = useCallback(
     () =>
@@ -59,9 +60,11 @@ export function Notifs({ setPage }) {
           setLoading(false);
         }
       })
-      .catch((error) => {
-        console.error("Error fetching notifications:", error);
-        if (active) setLoading(false);
+      .catch(() => {
+        if (active) {
+          setLoadFailed(true);
+          setLoading(false);
+        }
       });
     return () => {
       active = false;
@@ -126,6 +129,23 @@ export function Notifs({ setPage }) {
 
       {loading ? (
         <SkeletonRows rows={6} label="Loading notifications" />
+      ) : loadFailed ? (
+        <div className="border border-line bg-surface px-4 py-8 text-center">
+          <p className="text-sm text-muted" role="alert">
+            Could not load notifications. Check your connection.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setLoadFailed(false);
+              setLoading(true);
+              refreshNotifications();
+            }}
+            className="btn-outline mt-3 px-4"
+          >
+            Try again
+          </button>
+        </div>
       ) : notifications.length === 0 ? (
         <p className="border border-line bg-surface px-4 py-5 text-sm text-muted">
           Nothing here yet. Pickup updates and messages will show up in this list.

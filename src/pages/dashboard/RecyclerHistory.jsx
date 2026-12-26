@@ -163,11 +163,11 @@ export function RecyclerHistory() {
 
       <div className="mb-4 grid grid-cols-3 border border-line bg-surface">
         {summary.map((item, i) => (
-          <div key={item.l} className={`p-4 sm:p-5 ${i < 2 ? "border-r border-line" : ""}`}>
+          <div key={item.l} className={`min-w-0 p-3 sm:p-5 ${i < 2 ? "border-r border-line" : ""}`}>
             <p className="font-mono text-[10px] font-medium tracking-[0.1em] text-muted uppercase">
               {item.l}
             </p>
-            <p className={`num mt-1.5 text-[26px] leading-none font-semibold ${item.cls}`}>
+            <p className={`num mt-1.5 truncate text-xl leading-none font-semibold sm:text-[26px] ${item.cls}`}>
               {item.v}
             </p>
           </div>

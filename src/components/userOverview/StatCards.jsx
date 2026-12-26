@@ -4,29 +4,32 @@ import authApiClient from "../../services/auth-api-client";
 import { asList } from "../../services/api-utils";
 import { Ic } from "../ui/Icons";
 import { SkeletonStats } from "../ui/Skeleton";
+import { CountUp } from "../ui/Reveal";
 
 const StatCards = () => {
   const [wallet, setWallet] = useState(null);
   const [pickups, setPickups] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
   const [loaded, setLoaded] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const fail = () => setFailed(true);
 
   useEffect(() => {
     const done = () => setLoaded((n) => n + 1);
     authApiClient
       .get("pickups/")
       .then((res) => setPickups(asList(res.data)))
-      .catch((err) => console.error("Failed to fetch pickups:", err))
+      .catch(fail)
       .finally(done);
     authApiClient
       .get("rewards/my-wallet/")
       .then((res) => setWallet(res.data))
-      .catch((err) => console.error("Failed to fetch wallet data:", err))
+      .catch(fail)
       .finally(done);
     authApiClient
       .get("rewards/leaderboard/")
       .then((res) => setLeaderboard(asList(res.data)))
-      .catch((err) => console.error("Failed to fetch leaderboard data:", err))
+      .catch(fail)
       .finally(done);
   }, []);
 
@@ -58,6 +61,12 @@ const StatCards = () => {
   }
 
   return (
+    <>
+    {failed && (
+      <p className="alert-error mb-4" role="alert">
+        Some of your numbers could not be loaded. Refresh to try again.
+      </p>
+    )}
     <div className="mb-4 grid grid-cols-2 border border-line bg-surface xl:grid-cols-4">
       {stats.map((s, i) => (
         <motion.div
@@ -76,13 +85,19 @@ const StatCards = () => {
             </span>
           </div>
           <p className="num text-[26px] leading-none font-semibold text-ink">
-            {s.v === null || s.v === undefined
-              ? "—"
-              : `${s.pre || ""}${Number(s.v).toFixed(s.dec || 0)}${s.suf || ""}`}
+            {s.v === null || s.v === undefined ? (
+              "—"
+            ) : (
+              <>
+                {s.pre || ""}
+                <CountUp value={Number(s.v)} decimals={s.dec || 0} suffix={s.suf || ""} />
+              </>
+            )}
           </p>
         </motion.div>
       ))}
     </div>
+    </>
   );
 };
 

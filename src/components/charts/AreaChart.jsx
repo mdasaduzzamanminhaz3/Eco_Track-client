@@ -1,5 +1,7 @@
 /* Flat bar chart: pine bars, today's bar in signal orange, mono labels.
    (File name kept from v1; the old area chart is gone.) */
+import { motion } from "framer-motion";
+
 function AreaChart({ data = [], labels = [] }) {
   const W = 500;
   const H = 176;
@@ -27,15 +29,17 @@ function AreaChart({ data = [], labels = [] }) {
         const y = H - bottom - h;
         return (
           <g key={i}>
-            <rect
+            <motion.rect
               x={x}
-              y={y}
               width={barW}
-              height={Math.max(h, v > 0 ? 3 : 0)}
               fill={i === todayIdx ? "var(--accent)" : "var(--primary)"}
+              initial={{ y: H - bottom, height: 0 }}
+              whileInView={{ y, height: Math.max(h, v > 0 ? 3 : 0) }}
+              viewport={{ once: true, margin: "-40px" }}
+              transition={{ delay: i * 0.06, duration: 0.55, ease: [0.22, 0.61, 0.36, 1] }}
             >
               <title>{`${labels[i] || ""}: ${v} points`}</title>
-            </rect>
+            </motion.rect>
             {v > 0 && (
               <text
                 x={x + barW / 2}

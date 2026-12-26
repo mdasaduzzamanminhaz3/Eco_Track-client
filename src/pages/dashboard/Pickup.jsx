@@ -9,7 +9,7 @@ import { SkeletonBlock, SkeletonRegion } from "../../components/ui/Skeleton";
 
 const STEPS = ["Category", "Details", "Location", "Review"];
 
-export function Pickup() {
+export function Pickup({ setPage }) {
   const [step, setStep] = useState(1);
   const [cat, setCat] = useState("");
   const [done, setDone] = useState(false);
@@ -26,13 +26,20 @@ export function Pickup() {
     lng: "",
   });
 
+  const [categoriesFailed, setCategoriesFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
+
   useEffect(() => {
+    let active = true;
     authApiClient
       .get("/waste-categories/")
-      .then((res) => setCategories(dedupeCategories(asList(res.data))))
-      .catch((err) => console.error("Error fetching categories:", err))
-      .finally(() => setLoadingCategories(false));
-  }, []);
+      .then((res) => active && setCategories(dedupeCategories(asList(res.data))))
+      .catch(() => active && setCategoriesFailed(true))
+      .finally(() => active && setLoadingCategories(false));
+    return () => {
+      active = false;
+    };
+  }, [reloadKey]);
 
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
@@ -146,18 +153,29 @@ export function Pickup() {
           </span>
           <h2 className="mt-4 text-xl font-extrabold text-ink">Pickup booked</h2>
           <p className="mt-1.5 text-sm leading-relaxed text-muted">A verified recycler can now accept this job. You will get a notification, then you can chat about timing.</p>
-          <button
-            type="button"
-            onClick={() => {
-              setDone(false);
-              setStep(1);
-              setCat("");
-              setFormData({ weight: "", notes: "", location: "", lat: "", lng: "" });
-            }}
-            className="btn-primary mt-6"
-          >
-            New request
-          </button>
+          <div className="mt-6 grid gap-2.5">
+            {setPage && (
+              <button
+                type="button"
+                onClick={() => setPage("overview")}
+                className="btn-primary w-full"
+              >
+                Back to overview
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setDone(false);
+                setStep(1);
+                setCat("");
+                setFormData({ weight: "", notes: "", location: "", lat: "", lng: "" });
+              }}
+              className="btn-outline w-full"
+            >
+              New request
+            </button>
+          </div>
         </motion.div>
       </div>
     );
@@ -198,7 +216,7 @@ export function Pickup() {
                 </div>
                 {i < STEPS.length - 1 && (
                   <span
-                    className={`mx-2 mt-[18px] h-0.5 flex-1 ${step > n ? "bg-accent" : "bg-line"}`}
+                    className={`mx-2 mt-[18px] h-0.5 flex-1 transition-colors duration-500 ${step > n ? "bg-accent" : "bg-line"}`}
                     aria-hidden="true"
                   />
                 )}
@@ -237,6 +255,23 @@ export function Pickup() {
                     </div>
                   ))}
                 </SkeletonRegion>
+              ) : categoriesFailed ? (
+                <div className="py-8 text-center">
+                  <p className="text-sm text-muted" role="alert">
+                    Could not load categories. Check your connection.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setLoadingCategories(true);
+                      setCategoriesFailed(false);
+                      setReloadKey((k) => k + 1);
+                    }}
+                    className="btn-outline mt-3 px-4"
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : categories.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted">
                   No waste categories available right now.
@@ -309,7 +344,17 @@ export function Pickup() {
                   className="input"
                   value={formData.weight}
                   onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
+                  aria-invalid={
+                    formData.weight !== "" &&
+                    !(parseFloat(formData.weight) > 0 && parseFloat(formData.weight) <= 1000)
+                  }
                 />
+                {formData.weight !== "" &&
+                  !(parseFloat(formData.weight) > 0 && parseFloat(formData.weight) <= 1000) && (
+                    <span className="field-error" role="alert">
+                      Enter a weight between 0.1 and 1000 kg.
+                    </span>
+                  )}
               </div>
               <div>
                 <label htmlFor="pickup-notes" className="label">
@@ -330,7 +375,7 @@ export function Pickup() {
                 </button>
                 <button
                   type="button"
-                  disabled={!formData.weight}
+                  disabled={!(parseFloat(formData.weight) > 0 && parseFloat(formData.weight) <= 1000)}
                   onClick={() => setStep(3)}
                   className="btn-primary flex-1"
                 >

@@ -197,7 +197,7 @@ export default function Dashboard({ initialPage = null }) {
               {!isRecycler && effectivePage === "overview" && (
                 <Overview setPage={setPage} />
               )}
-              {!isRecycler && effectivePage === "pickup" && <Pickup />}
+              {!isRecycler && effectivePage === "pickup" && <Pickup setPage={setPage} />}
               {!isRecycler && effectivePage === "map" && <MapView />}
               {!isRecycler && effectivePage === "leaderboard" && (
                 <Leaderboard user={user} />
