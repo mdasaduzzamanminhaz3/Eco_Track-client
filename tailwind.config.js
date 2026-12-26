@@ -1,11 +1,5 @@
-/** @type {import('tailwindcss').Config} */
-module.exports = {
-  darkMode: 'class', // এই লাইনটি অবশ্যই থাকতে হবে
-  content: [
-    "./src/**/*.{js,jsx,ts,tsx}",
-  ],
-  theme: {
-    extend: {},
-  },
-  plugins: [],
-}
+// Tailwind CSS v4 is configured in src/index.css (@theme + @custom-variant).
+// This file is kept only so tooling that looks for a config does not break.
+export default {
+  content: ["./index.html", "./src/**/*.{js,jsx}"],
+};
