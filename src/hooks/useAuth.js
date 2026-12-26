@@ -124,7 +124,7 @@ const handleAPIError = (error, defaultMessage = "Something went wrong ! Try agai
     const registerUser = async (userData) => {
         setError("");
         try {
-            const res = await apiClient.post('/auth/users/', userData);
+            await apiClient.post('/auth/users/', userData);
             // console.log(res.data);
             return {success: true, message: "Registration successful ! Please login to continue."};
         } catch (error) {

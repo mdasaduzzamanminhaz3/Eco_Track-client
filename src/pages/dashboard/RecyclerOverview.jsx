@@ -31,23 +31,47 @@ const RecyclerOverview = () => {
   const [selectedJob, setSelectedJob] = useState(null);
   const [acceptingId, setAcceptingId] = useState(null);
 
-  const fetchJobs = useCallback(async () => {
+  const loadJobs = useCallback(
+    () =>
+      authApiClient
+        .get("pickups/")
+        .then((res) => (Array.isArray(res.data) ? res.data : [])),
+    [],
+  );
+
+  const refreshJobs = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await authApiClient.get("pickups/");
-      setRequests(Array.isArray(res.data) ? res.data : []);
+      setRequests(await loadJobs());
     } catch (err) {
       console.error("Error fetching jobs:", err);
       setError("Failed to fetch pickup requests.");
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loadJobs]);
 
   useEffect(() => {
-    fetchJobs();
-  }, [fetchJobs]);
+    let active = true;
+    loadJobs()
+      .then((data) => {
+        if (active) {
+          setRequests(data);
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        console.error("Error fetching jobs:", err);
+        if (active) {
+          setError("Failed to fetch pickup requests.");
+          setLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [loadJobs]);
 
   const handleAcceptJob = async (jobId) => {
     setAcceptingId(jobId);
@@ -55,7 +79,7 @@ const RecyclerOverview = () => {
     try {
       await authApiClient.post(`pickups/${jobId}/accept/`);
       setNotice({ type: "success", message: "Job accepted successfully." });
-      await fetchJobs();
+      await refreshJobs();
     } catch (err) {
       console.error("Accept error:", err);
       setNotice({
@@ -99,7 +123,7 @@ const RecyclerOverview = () => {
           <p className="text-sm text-danger" role="alert">
             {error}
           </p>
-          <button type="button" onClick={fetchJobs} className="btn-outline mt-4">
+          <button type="button" onClick={refreshJobs} className="btn-outline mt-4">
             Try again
           </button>
         </div>

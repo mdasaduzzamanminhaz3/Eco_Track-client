@@ -1,30 +1,24 @@
 import axios from "axios";
+import { API_BASE_URL } from "./api-config";
 
-const authApiClient = axios.create({
-    // baseURL: "http://localhost:8000/api/v1",
-    // baseURL: "http://127.0.0.1:8000/api/v1",
-    baseURL:"https://ecotrack-production-6bb8.up.railway.app/api/v1",
-
-});
-
-
+const authApiClient = axios.create({ baseURL: API_BASE_URL });
 
 authApiClient.interceptors.request.use(
-    (config) => {
-
-        const storeTokens = localStorage.getItem('authTokens');
-        if(storeTokens) {
-            const tokenObj = JSON.parse(storeTokens);
-            if(tokenObj && tokenObj.access){
-
-            config.headers.Authorization = `Bearer ${tokenObj.access}`;
-            }
-
+  (config) => {
+    const storedTokens = localStorage.getItem("authTokens");
+    if (storedTokens) {
+      try {
+        const tokenObj = JSON.parse(storedTokens);
+        if (tokenObj?.access) {
+          config.headers.Authorization = `Bearer ${tokenObj.access}`;
         }
-        return config;
-    },
-    (error) => Promise.reject(error)
-
+      } catch {
+        // Corrupt token storage — send the request without auth.
+      }
+    }
+    return config;
+  },
+  (error) => Promise.reject(error),
 );
 
 export default authApiClient;

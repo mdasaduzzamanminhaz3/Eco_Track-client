@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import authApiClient from "../../services/auth-api-client";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Ic } from "../../components/ui/Icons";
@@ -17,15 +17,16 @@ export function Profile({ user }) {
     user?.email?.[0]?.toUpperCase() ||
     "U";
 
-  useEffect(() => {
-    if (user) {
-      setFirst(user.first_name || "");
-      setLast(user.last_name || "");
-      setEmail(user.email || "");
-      setPhone(user.phone_number || "");
-      setIsEditing(false);
-    }
-  }, [user]);
+  // Re-sync the form when a different user profile loads.
+  const [syncedUser, setSyncedUser] = useState(user);
+  if (user !== syncedUser) {
+    setSyncedUser(user);
+    setFirst(user?.first_name || "");
+    setLast(user?.last_name || "");
+    setEmail(user?.email || "");
+    setPhone(user?.phone_number || "");
+    setIsEditing(false);
+  }
 
   const handleSave = async () => {
     setSaving(true);

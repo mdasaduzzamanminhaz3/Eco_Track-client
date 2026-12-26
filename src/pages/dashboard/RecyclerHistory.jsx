@@ -24,21 +24,45 @@ export function RecyclerHistory() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState(null);
 
-  const fetchHistory = useCallback(async () => {
+  const loadHistory = useCallback(
+    () =>
+      authApiClient
+        .get("pickups/?dashboard=true")
+        .then((res) => (Array.isArray(res.data) ? res.data : [])),
+    [],
+  );
+
+  const refreshHistory = useCallback(async () => {
     try {
-      const res = await authApiClient.get("pickups/?dashboard=true");
-      setHistory(Array.isArray(res.data) ? res.data : []);
+      setHistory(await loadHistory());
     } catch (err) {
       console.error("Error fetching history:", err);
       setNotice({ type: "error", message: "Failed to load your collection history." });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loadHistory]);
 
   useEffect(() => {
-    fetchHistory();
-  }, [fetchHistory]);
+    let active = true;
+    loadHistory()
+      .then((data) => {
+        if (active) {
+          setHistory(data);
+          setLoading(false);
+        }
+      })
+      .catch((err) => {
+        console.error("Error fetching history:", err);
+        if (active) {
+          setNotice({ type: "error", message: "Failed to load your collection history." });
+          setLoading(false);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [loadHistory]);
 
   const accepted = useMemo(() => history.filter((j) => j.status === "ACCEPTED"), [history]);
   const pending = useMemo(() => history.filter((j) => j.status === "PENDING"), [history]);
@@ -85,7 +109,7 @@ export function RecyclerHistory() {
       setCollectingId(null);
       setWeightInput("");
       setNotice({ type: "success", message: "Collection recorded. Green Points updated." });
-      await fetchHistory();
+      await refreshHistory();
     } catch (err) {
       console.error(err);
       setNotice({

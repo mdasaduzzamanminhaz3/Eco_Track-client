@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Ic } from "../../components/ui/Icons";
 import authApiClient from "../../services/auth-api-client";
+import { WS_BASE_URL } from "../../services/api-config";
 
 function partnerOf(room, realUserId) {
   const isCustomer = String(room.user?.id || room.user) === String(realUserId);
@@ -62,7 +63,6 @@ export function Chat({ activePickupId = null }) {
   // Load history + open the live WebSocket for the selected room.
   useEffect(() => {
     if (!selectedRoom || !realUserId) return;
-    setIsPartnerTyping(false);
 
     const fetchMessages = async () => {
       try {
@@ -89,7 +89,7 @@ export function Chat({ activePickupId = null }) {
     };
     fetchMessages();
 
-    const wsUrl = `wss://ecotrack-production-6bb8.up.railway.app/ws/chat/${selectedRoom}/?user_id=${realUserId}`;
+    const wsUrl = `${WS_BASE_URL}/ws/chat/${selectedRoom}/?user_id=${realUserId}`;
     ws.current = new WebSocket(wsUrl);
     ws.current.onmessage = (event) => {
       const data = JSON.parse(event.data);
@@ -145,6 +145,7 @@ export function Chat({ activePickupId = null }) {
   };
 
   const openRoom = (roomId) => {
+    setIsPartnerTyping(false);
     setSelectedRoom(roomId);
     setShowConversation(true);
   };

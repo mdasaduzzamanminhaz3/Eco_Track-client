@@ -29,26 +29,47 @@ export function Notifs() {
   const [loading, setLoading] = useState(true);
   const [marking, setMarking] = useState(false);
 
-  const fetchNotifications = useCallback(async () => {
+  const loadNotifications = useCallback(
+    () =>
+      authApiClient
+        .get("notifications/")
+        .then((res) => (Array.isArray(res.data) ? res.data : [])),
+    [],
+  );
+
+  const refreshNotifications = useCallback(async () => {
     try {
-      const res = await authApiClient.get("notifications/");
-      setNotifications(Array.isArray(res.data) ? res.data : []);
+      setNotifications(await loadNotifications());
     } catch (error) {
       console.error("Error fetching notifications:", error);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loadNotifications]);
 
   useEffect(() => {
-    fetchNotifications();
-  }, [fetchNotifications]);
+    let active = true;
+    loadNotifications()
+      .then((data) => {
+        if (active) {
+          setNotifications(data);
+          setLoading(false);
+        }
+      })
+      .catch((error) => {
+        console.error("Error fetching notifications:", error);
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [loadNotifications]);
 
   const markAllRead = async () => {
     setMarking(true);
     try {
       await authApiClient.patch("notifications/mark_all_as_read/");
-      await fetchNotifications();
+      await refreshNotifications();
     } catch (error) {
       console.error("Error marking notifications as read:", error);
     } finally {

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuthContext } from "../hooks/useAuthContext";
@@ -38,14 +38,6 @@ export default function Dashboard({ initialPage = null }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const isRecycler = user?.role?.toLowerCase() === "recycler";
-
-  // Pick the role's home page once the user profile has loaded,
-  // unless a deep link (e.g. /profile) asked for a specific page.
-  useEffect(() => {
-    if (user && !page) {
-      setPage(isRecycler ? "recycler-overview" : "overview");
-    }
-  }, [user, page, isRecycler]);
 
   // Keep the active page valid for the role (deep links included).
   const effectivePage =

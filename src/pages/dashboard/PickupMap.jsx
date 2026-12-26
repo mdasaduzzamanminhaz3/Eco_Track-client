@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { MapContainer, TileLayer } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -16,7 +16,10 @@ const PickupMap = ({ pickupLat, pickupLng, pickupAddress, customerName }) => {
   const routingEngineRef = useRef(null);
   const mapInstanceRef = useRef(null);
 
-  const destinationCoords = [parseFloat(pickupLat) || 23.8683, parseFloat(pickupLng) || 90.4004];
+  const destinationCoords = useMemo(
+    () => [parseFloat(pickupLat) || 23.8683, parseFloat(pickupLng) || 90.4004],
+    [pickupLat, pickupLng],
+  );
   const displayName = customerName || "User";
 
   // 1.live tracking logic
