@@ -1,81 +1,40 @@
 import { motion } from "framer-motion";
-import { Ic } from "../../components/ui/Icons";
+import { Ic } from "../ui/Icons";
 
-  const badges = ["Sprout", "Recycler", "Forest", "Ocean", "Aurora", "Titan"];
+const BADGES = ["Sprout", "Recycler", "Forest", "Ocean", "Aurora", "Titan"];
+const UNLOCKED = 4;
 
-const AchivementBadge = ({ theme}) => {
-     const E = "#10B981";
-    return (
-        <div>
-                    {/* Achivement badges */}
-        <motion.div
-          initial={{ opacity: 0, y: 14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.37 }}
-          style={{
-            padding: 20,
-            borderRadius: 16,
-            background: theme.card,
-            border: `1px solid ${theme.border}`,
-          }}
-        >
-          <div style={{ fontWeight: 600, color: theme.txt, marginBottom: 16 }}>
-            Achievement badges
+const AchivementBadge = () => (
+  <motion.section
+    initial={{ opacity: 0, y: 12 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ delay: 0.3, duration: 0.35, ease: "easeOut" }}
+    className="card p-5"
+    aria-label="Achievement badges"
+  >
+    <h3 className="mb-4 font-semibold text-ink">Achievement badges</h3>
+    <div className="grid grid-cols-3 gap-4">
+      {BADGES.map((badge, i) => {
+        const unlocked = i < UNLOCKED;
+        return (
+          <div key={badge} className={`flex flex-col items-center gap-1.5 ${unlocked ? "" : "opacity-45"}`}>
+            <span
+              className={`flex h-12 w-12 items-center justify-center rounded-full border-2 ${
+                unlocked
+                  ? "border-accent/50 bg-accent-soft text-primary dark:text-accent"
+                  : "border-line bg-soft text-muted"
+              }`}
+            >
+              <Ic n="trophy" s={18} />
+            </span>
+            <span className={`text-[11px] font-medium ${unlocked ? "text-ink" : "text-muted"}`}>
+              {badge}
+            </span>
           </div>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(3, 1fr)",
-              gap: 12,
-            }}
-          >
-            {badges.map((b, i) => (
-              <div
-                key={b}
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 6,
-                }}
-              >
-                <div
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: "50%",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    background:
-                      i < 4
-                        ? "rgba(16,185,129,0.15)"
-                        : "rgba(255,255,255,0.04)",
-                    border: `2px solid ${i < 4 ? "rgba(16,185,129,0.5)" : "rgba(255,255,255,0.07)"}`,
-                    opacity: i < 4 ? 1 : 0.35,
-                  }}
-                >
-                  <Ic
-                    n="trophy"
-                    s={18}
-                    c={i < 4 ? E : "rgba(255,255,255,0.3)"}
-                  />
-                </div>
-                <span
-                  style={{
-                    fontSize: 11,
-                    color: i < 4 ? theme.txt : theme.muted,
-                    fontWeight: 500,
-                  }}
-                >
-                  {b}
-                </span>
-              </div>
-            ))}
-          </div>
-        </motion.div>
-        </div>
-    );
-};
+        );
+      })}
+    </div>
+  </motion.section>
+);
 
 export default AchivementBadge;

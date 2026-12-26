@@ -1,95 +1,134 @@
-import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import authApiClient from "../../services/auth-api-client";
-import useAuth from "../../hooks/useAuth";
+import { PageHeader } from "../../components/ui/PageHeader";
+import { Ic } from "../../components/ui/Icons";
 
-export function Leaderboard({ theme, dark }) {
-  const E = "#10B981";
-  const LIME = "#84CC16";
-    const [leaderboard, setLeaderboard] = useState([]);
-    const {user} = useAuth();
-    const loggedInUserId = user?.id;
-      useEffect(() => {
-    const fetchLeaderboard = async () => {
-      try {
-        const res = await authApiClient.get("rewards/leaderboard/");
-        setLeaderboard(res.data);
-        // console.log("Leaderboard data:", res.data);
-      } catch (err) {
-        console.error("Failed to fetch leaderboard data:", err);
-      } 
-    };
-    fetchLeaderboard();
+function displayName(entry) {
+  const details = entry?.user_details || {};
+  return details.first_name || details.email?.split("@")[0] || "Eco user";
+}
+
+export function Leaderboard({ user }) {
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    authApiClient
+      .get("rewards/leaderboard/")
+      .then((res) => setLeaderboard(Array.isArray(res.data) ? res.data : []))
+      .catch((err) => console.error("Failed to fetch leaderboard data:", err))
+      .finally(() => setLoading(false));
   }, []);
 
-  return (
-    <div style={{ padding: 28 }}>
-      <h1 style={{ fontSize: 24, fontWeight: 700, color: theme.txt, marginBottom: 4 }}>Leaderboard</h1>
-      <p style={{ fontSize: 13, color: theme.muted, marginBottom: 24 }}>Your global eco-warrior ranking.</p>
-      {/* podium */}
-      <div style={{ padding: 24, borderRadius: 16, background: theme.card, border: `1px solid ${theme.border}`, marginBottom: 16 }}>
-        <div style={{ display: "flex", justifyContent: "center", alignItems: "flex-end", gap: 24 }}>
-          {leaderboard.slice(0,3).map((u, i) => {
-            const order = [1,0,2];
-            const user = leaderboard[order[i]];
-            if(!user)return null;
-            const first = order[i] === 0;
-            const h = first ? 80 : i === 0 ? 56 : 44;
-            const name = user.user_details.first_name || user.user_details.email.split('@')[0];
+  const podiumOrder = [1, 0, 2].filter((i) => leaderboard[i]);
 
-            return (
-              <div key={user.user_details.id} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-                {first && <motion.div style={{ fontSize: 20 }} animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 2 }}>👑</motion.div>}
-                <div style={{ width: first ? 52 : 44, height: first ? 52 : 44, borderRadius: "50%", background: first ? `linear-gradient(135deg,${E},${LIME})` : dark ? "rgba(255,255,255,0.1)" : "#e5e7eb", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 700, fontSize: first ? 18 : 14, color: first ? "#fff" : theme.txt }}>
-                  {name[0]}
-                </div>
-                <div style={{ fontSize: 12, fontWeight: 600, color: theme.txt, textAlign: "center", maxWidth: 80 }}>{name}</div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: E }}>{user.total_points.toLocaleString()}</div>
-                <div style={{ height: h, width: 60, borderRadius: "8px 8px 0 0", background: first ? "rgba(16,185,129,0.15)" : dark ? "rgba(255,255,255,0.05)" : "#f3f4f6", border: `1px solid ${first ? "rgba(16,185,129,0.3)" : theme.border}`, display: "flex", alignItems: "flex-end", justifyContent: "center", paddingBottom: 8, fontSize: 18 }}>
-                  {["🥈", "🥇", "🥉"][i]}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-      <div style={{ borderRadius: 16, overflow: "hidden", background: theme.card, border: `1px solid ${theme.border}` }}>
-{leaderboard.map((u, i) => {
-  const isMe = u.user_details?.id === loggedInUserId;
-  const rank = i + 1;
-  const name = u.user_details?.first_name || u.user_details?.email.split('@')[0];
- 
   return (
-    <motion.div 
-      key={u.user_details.id} 
-      initial={{ opacity: 0, x: -14 }} 
-      animate={{ opacity: 1, x: 0 }} 
-      transition={{ delay: i * 0.04 }}
-      style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 20px", borderBottom: i < leaderboard.length - 1 ? `1px solid ${theme.border}` : "none", background: isMe ? "rgba(16,185,129,0.07)" : "transparent" }}
-    >
-      <div style={{ width: 28, fontSize: 14, fontWeight: 700, color: rank <= 3 ? E : theme.muted }}>
-        {rank <= 3 ? ["🥇", "🥈", "🥉"][rank - 1] : `#${rank}`}
-      </div>
-      
-      <div style={{ width: 32, height: 32, borderRadius: "50%", background: isMe ? `linear-gradient(135deg,${E},${LIME})` : dark ? "rgba(255,255,255,0.1)" : "#e5e7eb", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 700, color: isMe ? "#fff" : theme.txt }}>
-        {name[0].toUpperCase()}
-      </div>
-      
-      <div style={{ flex: 1, fontSize: 14, fontWeight: 500, color: isMe ? E : theme.txt }}>
-        {name}{isMe && " (you)"}
-      </div>
-      
-      <div style={{ fontFamily: "monospace", fontSize: 14, fontWeight: 700, color: E }}>
-        {u?.total_points.toLocaleString()}
-      </div>
-      
-      <div style={{ width: 36, fontSize: 12, textAlign: "right", fontWeight: 600, color: theme.muted }}>
-        #{rank}
-      </div>
-    </motion.div>
-  );
-})}
-      </div>
+    <div className="mx-auto max-w-4xl p-4 sm:p-6 lg:p-7">
+      <PageHeader title="Leaderboard" subtitle="Your global eco-warrior ranking." />
+
+      {loading ? (
+        <div className="card p-10 text-center text-sm text-muted" role="status">
+          Loading leaderboard…
+        </div>
+      ) : leaderboard.length === 0 ? (
+        <div className="card p-10 text-center">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
+            <Ic n="trophy" s={22} />
+          </span>
+          <p className="mt-3 text-sm text-muted">
+            No rankings yet — complete a pickup to earn your first Green Points.
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Podium */}
+          <section className="card mb-4 p-5 sm:p-6" aria-label="Top three">
+            <div className="flex items-end justify-center gap-4 sm:gap-8">
+              {podiumOrder.map((rankIndex) => {
+                const entry = leaderboard[rankIndex];
+                const first = rankIndex === 0;
+                const name = displayName(entry);
+                const height = first ? "h-20" : rankIndex === 1 ? "h-14" : "h-11";
+                return (
+                  <div key={entry.user_details?.id ?? rankIndex} className="flex w-20 flex-col items-center gap-1.5 sm:w-24">
+                    {first && (
+                      <span className="text-primary dark:text-accent" aria-hidden="true">
+                        <Ic n="trophy" s={20} />
+                      </span>
+                    )}
+                    <span
+                      className={`flex items-center justify-center rounded-full font-bold ${
+                        first
+                          ? "h-13 w-13 bg-gradient-to-br from-accent to-primary text-lg text-white"
+                          : "h-11 w-11 bg-soft text-sm text-ink"
+                      }`}
+                    >
+                      {name[0]?.toUpperCase()}
+                    </span>
+                    <span className="w-full truncate text-center text-xs font-semibold text-ink">{name}</span>
+                    <span className="text-xs font-bold text-primary dark:text-accent">
+                      {(entry.total_points ?? 0).toLocaleString()} pts
+                    </span>
+                    <span
+                      className={`flex w-14 items-end justify-center rounded-t-lg border pb-2 text-base sm:w-16 ${height} ${
+                        first ? "border-accent/40 bg-accent-soft" : "border-line bg-soft"
+                      }`}
+                      aria-label={`Rank ${rankIndex + 1}`}
+                    >
+                      {["🥇", "🥈", "🥉"][rankIndex]}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* Full ranking */}
+          <section className="card overflow-hidden" aria-label="All rankings">
+            <ul className="divide-y divide-line">
+              {leaderboard.map((entry, i) => {
+                const isMe = entry.user_details?.id === user?.id;
+                const name = displayName(entry);
+                return (
+                  <motion.li
+                    key={entry.user_details?.id ?? i}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: Math.min(i, 10) * 0.04, duration: 0.3, ease: "easeOut" }}
+                    className={`flex items-center gap-3 px-4 py-3 sm:px-5 ${isMe ? "bg-accent-soft/60" : ""}`}
+                  >
+                    <span className="w-8 shrink-0 text-sm font-bold text-muted">
+                      {i < 3 ? ["🥇", "🥈", "🥉"][i] : `#${i + 1}`}
+                    </span>
+                    <span
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${
+                        isMe
+                          ? "bg-gradient-to-br from-accent to-primary text-white"
+                          : "bg-soft text-ink"
+                      }`}
+                    >
+                      {name[0]?.toUpperCase()}
+                    </span>
+                    <span
+                      className={`min-w-0 flex-1 truncate text-sm font-medium ${
+                        isMe ? "text-primary dark:text-accent" : "text-ink"
+                      }`}
+                    >
+                      {name}
+                      {isMe && " (you)"}
+                    </span>
+                    <span className="shrink-0 text-sm font-bold text-primary tabular-nums dark:text-accent">
+                      {(entry.total_points ?? 0).toLocaleString()}
+                      <span className="ml-1 text-xs font-medium text-muted">pts</span>
+                    </span>
+                  </motion.li>
+                );
+              })}
+            </ul>
+          </section>
+        </>
+      )}
     </div>
   );
 }

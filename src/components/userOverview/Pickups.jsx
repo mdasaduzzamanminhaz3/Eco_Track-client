@@ -1,114 +1,88 @@
-import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import authApiClient from "../../services/auth-api-client";
 import Pill from "../../pages/dashboard/Pill";
 
-const Pickups = ({ theme }) => {
-  const E = "#10B981";
-  const [visibleCount, setVisibleCount] = useState(4);
+const PAGE_SIZE = 4;
 
-  const [pickup, setPickups] = useState([]);
-  const displayedPickups = pickup?.slice(0, visibleCount);
-  const hasMore = visibleCount < pickup?.length;
-  const showLess = visibleCount > pickup?.length;
+const Pickups = () => {
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [pickups, setPickups] = useState([]);
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
-    const fetchPickups = async () => {
-      try {
-        const res = await authApiClient.get("pickups/");
-        // console.log("fetch pickup in overview", res.data);
-        setPickups(res.data);
-      } catch (error) {
-        console.log("failed pickup", error);
-      }
-    };
-    fetchPickups();
+    authApiClient
+      .get("pickups/")
+      .then((res) => setPickups(Array.isArray(res.data) ? res.data : []))
+      .catch((err) => console.error("Failed to fetch pickups:", err))
+      .finally(() => setLoading(false));
   }, []);
-  const picks = [
-    { t: "Plastic · 4.2 kg", id: "PCK-3211", s: "Collected" },
-    { t: "E-waste · 1.8 kg", id: "PCK-3208", s: "Accepted" },
-    { t: "Glass · 6.0 kg", id: "PCK-3201", s: "Pending" },
-    { t: "Paper · 12.4 kg", id: "PCK-3197", s: "Collected" },
-  ];
+
+  const displayed = pickups.slice(0, visibleCount);
+  const hasMore = visibleCount < pickups.length;
 
   return (
-    <div>
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.32 }}
-        style={{
-          padding: 20,
-          borderRadius: 16,
-          background: theme.card,
-          border: `1px solid ${theme.border}`,
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
-        <div style={{ fontWeight: 600, color: theme.txt, marginBottom: 16 }}>
-          Recent pickup requests
-        </div>
-        {displayedPickups?.map((p, i) => (
-          <div
-            key={p.id}
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              padding: "12px 0",
-              borderBottom:
-                i < picks.length - 1 ? `1px solid ${theme.border}` : "none",
-            }}
-          >
-            <div>
-              <div style={{ fontSize: 14, fontWeight: 500, color: theme.txt }}>
-                {p.category_detail.name}
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.26, duration: 0.35, ease: "easeOut" }}
+      className="card p-5"
+      aria-label="Recent pickup requests"
+    >
+      <h3 className="mb-2 font-semibold text-ink">Recent pickup requests</h3>
+
+      {loading ? (
+        <p className="py-6 text-center text-sm text-muted" role="status">
+          Loading pickups…
+        </p>
+      ) : displayed.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted">
+          No pickup requests yet. Create your first one from “New pickup”.
+        </p>
+      ) : (
+        <ul className="divide-y divide-line">
+          {displayed.map((p) => (
+            <li key={p.id} className="flex items-center justify-between gap-3 py-3">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium text-ink">
+                  {p.category_detail?.name || "General waste"}
+                  {p.estimated_weight ? (
+                    <span className="font-normal text-muted"> · {p.estimated_weight} kg</span>
+                  ) : null}
+                </p>
+                <p className="mt-0.5 truncate text-xs text-muted">
+                  {p.recycler?.email || p.pickup_address || "Awaiting a recycler"}
+                </p>
               </div>
-              <div style={{ fontSize: 11, color: theme.muted, marginTop: 2 }}>
-                {p.recycler?.email}
-              </div>
-            </div>
-            <Pill s={p?.status} />
-          </div>
-        ))}
-        {/* more button */}
-        <div className="flex gap-6">
+              <Pill s={p.status} />
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {(hasMore || visibleCount > PAGE_SIZE) && (
+        <div className="mt-2 flex gap-4">
           {hasMore && (
             <button
-              onClick={() => setVisibleCount((prev) => prev + 4)}
-              style={{
-                marginTop: 12,
-                background: "transparent",
-                border: "none",
-                color: E,
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
+              type="button"
+              onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+              className="cursor-pointer text-[13px] font-semibold text-primary hover:underline dark:text-accent"
             >
-              View More
+              View more
             </button>
           )}
-          {/* less button */}
-          {showLess && (
+          {visibleCount > PAGE_SIZE && (
             <button
-              onClick={() => setVisibleCount((prev) => prev - visibleCount + 4)}
-              style={{
-                marginTop: 12,
-                background: "transparent",
-                border: "none",
-                color: E,
-                fontSize: 12,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
+              type="button"
+              onClick={() => setVisibleCount(PAGE_SIZE)}
+              className="cursor-pointer text-[13px] font-semibold text-primary hover:underline dark:text-accent"
             >
-              Show Less
+              Show less
             </button>
           )}
         </div>
-      </motion.div>
-    </div>
+      )}
+    </motion.section>
   );
 };
 

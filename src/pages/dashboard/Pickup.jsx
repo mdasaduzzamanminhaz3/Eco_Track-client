@@ -1,488 +1,390 @@
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Ic } from "../../components/ui/Icons";
+import { PageHeader } from "../../components/ui/PageHeader";
 import authApiClient from "../../services/auth-api-client";
 
-export function Pickup({ theme, dark }) {
+const STEPS = ["Category", "Details", "Location", "Review"];
+
+export function Pickup() {
   const [step, setStep] = useState(1);
   const [cat, setCat] = useState("");
   const [done, setDone] = useState(false);
-  const [categories, setCategories] = useState([]); 
-
-
+  const [categories, setCategories] = useState([]);
+  const [loadingCategories, setLoadingCategories] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     weight: "",
     notes: "",
     location: "",
-    lat: "4", // default value
+    lat: "4",
     lng: "2.57",
   });
 
-  const E = "#10B981";
-
   useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const res = await authApiClient.get("/waste-categories/");
-        setCategories(res.data); 
-      } catch (error) {
-        console.error("Error fetching categories:", error);
-      }
-    };
-    fetchCategories();
+    authApiClient
+      .get("/waste-categories/")
+      .then((res) => setCategories(Array.isArray(res.data) ? res.data : []))
+      .catch((err) => console.error("Error fetching categories:", err))
+      .finally(() => setLoadingCategories(false));
   }, []);
 
-const handleUseCurrentLocation = async () => {
-  if (navigator.geolocation) {
+  const handleUseCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      setError("Geolocation is not supported by your browser.");
+      return;
+    }
+    setLocating(true);
+    setError("");
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         const { latitude, longitude } = position.coords;
-        
-        // state update 
-        setFormData(prev => ({ ...prev, lat: latitude.toString(), lng: longitude.toString() }));
-
-        // এখন এই স্থানাঙ্ক থেকে ঠিকানা বের করার জন্য API কল করুন
+        setFormData((prev) => ({
+          ...prev,
+          lat: latitude.toString(),
+          lng: longitude.toString(),
+        }));
         try {
-          const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`);
+          const response = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`,
+          );
           const data = await response.json();
-          
-          if (data && data.display_name) {
-            setFormData(prev => ({ ...prev, location: data.display_name }));
-          }
-        } catch (error) {
-          console.error("Geocoding error:", error);
-          // ব্যর্থ হলে স্থানাঙ্কটিই রাখুন
-          setFormData(prev => ({ ...prev, location: `Lat: ${latitude.toFixed(4)}, Lng: ${longitude.toFixed(4)}` }));
+          setFormData((prev) => ({
+            ...prev,
+            location:
+              data?.display_name ||
+              `Lat: ${latitude.toFixed(4)}, Lng: ${longitude.toFixed(4)}`,
+          }));
+        } catch (err) {
+          console.error("Geocoding error:", err);
+          setFormData((prev) => ({
+            ...prev,
+            location: `Lat: ${latitude.toFixed(4)}, Lng: ${longitude.toFixed(4)}`,
+          }));
+        } finally {
+          setLocating(false);
         }
       },
-      (error) => alert("Unable to retrieve location.")
+      () => {
+        setLocating(false);
+        setError("Unable to retrieve your location. Please enter the address manually.");
+      },
     );
-  }
-};
+  };
 
   const handleSubmit = async () => {
+    setSubmitting(true);
+    setError("");
     try {
-      // ল্যাটিটিউড এবং লংগিটিউড ফরম্যাটিং
-      const lat = parseFloat(formData.lat).toFixed(6); // দশমিকের পর সর্বোচ্চ ৬ ঘর
-      const lng = parseFloat(formData.lng).toFixed(6); // দশমিকের পর সর্বোচ্চ ৬ ঘর
-
       const payload = {
-        category: parseInt(cat),
+        category: parseInt(cat, 10),
         estimated_weight: parseFloat(formData.weight) || 0,
         pickup_address: formData.location,
-        latitude: lat.toString(),
-        longitude: lng.toString(),
+        latitude: parseFloat(formData.lat).toFixed(6).toString(),
+        longitude: parseFloat(formData.lng).toFixed(6).toString(),
       };
-
-      // API কল
       await authApiClient.post("/pickups/", payload);
       setDone(true);
-    } catch (error) {
-      console.error("Submission failed:", error.response?.data || error);
-      alert(
-        "Failed to submit request. Please ensure location coordinates are valid.",
-      );
+    } catch (err) {
+      console.error("Submission failed:", err.response?.data || err);
+      setError("Failed to submit request. Please ensure the location coordinates are valid.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
-    const selectedCategory = categories.find(c=> c.id ===cat);
-    const estmatedPoints = selectedCategory? (parseFloat(formData.weight) ||0) * selectedCategory.points_multiplier : 0;
+  const selectedCategory = categories.find((c) => c.id === cat);
+  const estimatedPoints = selectedCategory
+    ? (parseFloat(formData.weight) || 0) * (selectedCategory.points_multiplier || 0)
+    : 0;
 
-  if (done)
+  if (done) {
     return (
-      <div
-        style={{
-          padding: 28,
-          display: "flex",
-          justifyContent: "center",
-          paddingTop: 80,
-        }}
-      >
+      <div className="mx-auto flex max-w-6xl justify-center p-4 pt-14 sm:p-6 sm:pt-20">
         <motion.div
-          initial={{ opacity: 0, scale: 0.85 }}
+          initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          style={{
-            padding: 48,
-            borderRadius: 20,
-            background: theme.card,
-            border: `1px solid ${theme.border}`,
-            textAlign: "center",
-            maxWidth: 360,
-          }}
+          transition={{ duration: 0.3, ease: "easeOut" }}
+          className="card w-full max-w-sm p-8 text-center"
         >
-          <div style={{ fontSize: 56, marginBottom: 16 }}>🎉</div>
-          <div
-            style={{
-              fontSize: 20,
-              fontWeight: 700,
-              color: theme.txt,
-              marginBottom: 8,
-            }}
-          >
-            Request submitted!
-          </div>
-          <div style={{ fontSize: 13, color: theme.muted, marginBottom: 20 }}>
-            A recycler near you will accept shortly.
-          </div>
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
+            <Ic n="check" s={26} />
+          </span>
+          <h2 className="mt-4 text-xl font-bold text-ink">Request submitted!</h2>
+          <p className="mt-1.5 text-sm text-muted">A recycler near you will accept shortly.</p>
           <button
+            type="button"
             onClick={() => {
               setDone(false);
               setStep(1);
               setCat("");
+              setFormData({ weight: "", notes: "", location: "", lat: "4", lng: "2.57" });
             }}
-            style={{
-              padding: "9px 20px",
-              borderRadius: 10,
-              background: E,
-              color: "#fff",
-              border: "none",
-              fontWeight: 600,
-              fontSize: 13,
-              cursor: "pointer",
-            }}
+            className="btn-primary mt-6"
           >
             New request
           </button>
         </motion.div>
       </div>
     );
-
-  const btnStyle = (active) => ({
-    flex: 1,
-    padding: "10px 0",
-    borderRadius: 10,
-    border: "none",
-    background: active ? E : dark ? "rgba(255,255,255,0.06)" : "#f3f4f6",
-    color: active ? "#fff" : theme.muted,
-    fontWeight: 600,
-    fontSize: 13,
-    cursor: "pointer",
-  });
-  const inputStyle = {
-    width: "100%",
-    padding: "10px 14px",
-    borderRadius: 10,
-    fontSize: 13,
-    background: dark ? "rgba(255,255,255,0.06)" : "#f9fafb",
-    border: `1px solid ${theme.border}`,
-    color: theme.txt,
-    outline: "none",
-    boxSizing: "border-box",
-  };
+  }
 
   return (
-    <div style={{ padding: 28 }}>
-      <h1
-        style={{
-          fontSize: 24,
-          fontWeight: 700,
-          color: theme.txt,
-          marginBottom: 4,
-        }}
-      >
-        New pickup
-      </h1>
-      <p style={{ fontSize: 13, color: theme.muted, marginBottom: 28 }}>
-        Schedule a waste collection in a few steps.
-      </p>
+    <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-7">
+      <PageHeader title="New pickup" subtitle="Schedule a waste collection in a few steps." />
 
-      <div style={{ maxWidth: 500 }}>
-        <div
-          style={{ display: "flex", alignItems: "center", marginBottom: 28 }}
-        >
-          {["Category", "Details", "Location", "Review"].map((name, i) => (
-            <div
-              key={name}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                flex: i < 3 ? 1 : "none",
-              }}
-            >
-              <div
-                style={{
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 4,
-                }}
-              >
-                <div
-                  style={{
-                    width: 28,
-                    height: 28,
-                    borderRadius: "50%",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 12,
-                    fontWeight: 700,
-                    background:
-                      step > i + 1
-                        ? E
-                        : step === i + 1
-                          ? "rgba(16,185,129,0.18)"
-                          : "rgba(255,255,255,0.05)",
-                    color:
-                      step > i + 1 ? "#fff" : step === i + 1 ? E : theme.muted,
-                    border: `2px solid ${step >= i + 1 ? E : "rgba(255,255,255,0.1)"}`,
-                  }}
-                >
-                  {step > i + 1 ? "✓" : i + 1}
+      <div className="max-w-xl">
+        {/* Stepper */}
+        <ol className="mb-7 flex items-start" aria-label="Pickup request steps">
+          {STEPS.map((name, i) => {
+            const n = i + 1;
+            const state = step > n ? "done" : step === n ? "current" : "todo";
+            return (
+              <li key={name} className={`flex items-start ${i < STEPS.length - 1 ? "flex-1" : ""}`}>
+                <div className="flex flex-col items-center gap-1.5">
+                  <span
+                    aria-current={state === "current" ? "step" : undefined}
+                    className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-[13px] font-bold ${
+                      state === "done"
+                        ? "border-primary bg-primary text-white"
+                        : state === "current"
+                          ? "border-accent bg-accent-soft text-primary dark:text-accent"
+                          : "border-line bg-surface text-muted"
+                    }`}
+                  >
+                    {state === "done" ? <Ic n="check" s={14} c="#fff" /> : n}
+                  </span>
+                  <span
+                    className={`text-[11px] font-medium whitespace-nowrap ${
+                      state === "current" ? "text-primary dark:text-accent" : "text-muted"
+                    }`}
+                  >
+                    {name}
+                  </span>
                 </div>
-                <span
-                  style={{
-                    fontSize: 11,
-                    color: step === i + 1 ? E : theme.muted,
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {name}
-                </span>
-              </div>
-              {i < 3 && (
-                <div
-                  style={{
-                    flex: 1,
-                    height: 2,
-                    marginBottom: 16,
-                    background: step > i + 1 ? E : "rgba(255,255,255,0.08)",
-                  }}
-                />
-              )}
-            </div>
-          ))}
-        </div>
+                {i < STEPS.length - 1 && (
+                  <span
+                    className={`mx-2 mt-4 h-0.5 flex-1 rounded ${step > n ? "bg-primary" : "bg-line"}`}
+                    aria-hidden="true"
+                  />
+                )}
+              </li>
+            );
+          })}
+        </ol>
+
+        {error && (
+          <div className="alert-error mb-4" role="alert">
+            {error}
+          </div>
+        )}
+
         <AnimatePresence mode="wait">
           {step === 1 && (
-            <motion.div
+            <motion.section
               key="s1"
-              style={{
-                padding: 24,
-                borderRadius: 16,
-                background: theme.card,
-                border: `1px solid ${theme.border}`,
-              }}
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -16 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="card p-5 sm:p-6"
             >
-              <div
-                style={{ fontWeight: 600, color: theme.txt, marginBottom: 16 }}
-              >
-                What are you recycling?
-              </div>
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(3, 1fr)",
-                  gap: 10,
-                  marginBottom: 20,
-                }}
-              >
-                {categories.map((item) => (
-                  <button
-                    key={item.id}
-                    onClick={() => setCat(item.id)}
-                    style={{
-                      padding: 16,
-                      borderRadius: 12,
-                      border: `1.5px solid ${cat === item.id ? E : theme.border}`,
-                      background:
-                        cat === item.id
-                          ? "rgba(16,185,129,0.12)"
-                          : "transparent",
-                      cursor: "pointer",
-                    }}
-                  >
-                    <div style={{ fontSize: 20 }}>{item.icon || "♻️"}</div>
-                    <div
-                      style={{
-                        fontSize: 12,
-                        marginTop: 4,
-                        color: cat === item.id ? E : theme.muted,
-                      }}
-                    >
-                      {item.name}
-                    </div>
-                  </button>
-                ))}
-              </div>
+              <h3 className="mb-4 font-semibold text-ink">What are you recycling?</h3>
+              {loadingCategories ? (
+                <p className="py-8 text-center text-sm text-muted" role="status">
+                  Loading categories…
+                </p>
+              ) : categories.length === 0 ? (
+                <p className="py-8 text-center text-sm text-muted">
+                  No waste categories available right now.
+                </p>
+              ) : (
+                <div className="mb-5 grid grid-cols-2 gap-3 min-[420px]:grid-cols-3">
+                  {categories.map((item) => {
+                    const selected = cat === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => setCat(item.id)}
+                        className={`cursor-pointer rounded-2xl border p-4 text-center transition-colors ${
+                          selected
+                            ? "border-accent bg-accent-soft"
+                            : "border-line bg-surface hover:bg-soft"
+                        }`}
+                      >
+                        <span className="text-xl" aria-hidden="true">
+                          {item.icon || "♻️"}
+                        </span>
+                        <span
+                          className={`mt-1.5 block text-[13px] font-medium ${
+                            selected ? "text-primary dark:text-accent" : "text-muted"
+                          }`}
+                        >
+                          {item.name}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
               <button
+                type="button"
                 disabled={!cat}
                 onClick={() => setStep(2)}
-                style={{
-                  ...btnStyle(true),
-                  width: "100%",
-                  opacity: cat ? 1 : 0.35,
-                }}
+                className="btn-primary w-full py-3"
               >
                 Continue
               </button>
-            </motion.div>
+            </motion.section>
           )}
 
           {step === 2 && (
-            <motion.div
+            <motion.section
               key="s2"
-              style={{
-                padding: 24,
-                borderRadius: 16,
-                background: theme.card,
-                border: `1px solid ${theme.border}`,
-                display: "flex",
-                flexDirection: "column",
-                gap: 16,
-              }}
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -16 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="card space-y-4 p-5 sm:p-6"
             >
-              <input
-                type="number"
-                placeholder="Est. Weight (kg)"
-                style={inputStyle}
-                value={formData.weight}
-                onChange={(e) =>
-                  setFormData({ ...formData, weight: e.target.value })
-                }
-              />
-              <input
-                type="text"
-                placeholder="Notes"
-                style={inputStyle}
-                onChange={(e) =>
-                  setFormData({ ...formData, notes: e.target.value })
-                }
-              />
-              <div style={{ display: "flex", gap: 10 }}>
-                <button onClick={() => setStep(1)} style={btnStyle(false)}>
+              <div>
+                <label htmlFor="pickup-weight" className="label">
+                  Estimated weight (kg)
+                </label>
+                <input
+                  id="pickup-weight"
+                  type="number"
+                  min="0"
+                  step="0.1"
+                  inputMode="decimal"
+                  placeholder="e.g. 4.5"
+                  className="input"
+                  value={formData.weight}
+                  onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
+                />
+              </div>
+              <div>
+                <label htmlFor="pickup-notes" className="label">
+                  Notes <span className="font-normal">(optional)</span>
+                </label>
+                <input
+                  id="pickup-notes"
+                  type="text"
+                  placeholder="Anything the recycler should know?"
+                  className="input"
+                  value={formData.notes}
+                  onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
+                />
+              </div>
+              <div className="flex gap-3 pt-1">
+                <button type="button" onClick={() => setStep(1)} className="btn-outline flex-1">
                   Back
                 </button>
-                <button disabled={!formData.weight} onClick={() => setStep(3)} style={{ ...btnStyle(true), opacity: formData.weight ? 1 : 0.35 }}>
+                <button
+                  type="button"
+                  disabled={!formData.weight}
+                  onClick={() => setStep(3)}
+                  className="btn-primary flex-1"
+                >
                   Continue
                 </button>
               </div>
-            </motion.div>
+            </motion.section>
           )}
 
           {step === 3 && (
-            <motion.div
+            <motion.section
               key="s3"
-              style={{
-                padding: 24,
-                borderRadius: 16,
-                background: theme.card,
-                border: `1px solid ${theme.border}`,
-                display: "flex",
-                flexDirection: "column",
-                gap: 16,
-              }}
+              initial={{ opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -16 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="card space-y-4 p-5 sm:p-6"
             >
-              {/* নতুন বাটন */}
               <button
                 type="button"
                 onClick={handleUseCurrentLocation}
-                style={{
-                  padding: 12,
-                  borderRadius: 10,
-                  background: "rgba(16,185,129,0.1)",
-                  border: "1px solid rgba(16,185,129,0.3)",
-                  color: E,
-                  fontWeight: 600,
-                  fontSize: 13,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 8,
-                }}
+                disabled={locating}
+                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm font-semibold text-primary transition-opacity disabled:opacity-60 dark:text-accent"
               >
-                <Ic n="location" s={16} c={E} /> Use Current Location
+                <Ic n="location" s={16} />
+                {locating ? "Finding your location…" : "Use current location"}
               </button>
-
-              <input
-                placeholder="Enter address manually"
-                style={inputStyle}
-                value={formData.location} // ভ্যালু বাইন্ড করা হলো
-                onChange={(e) =>
-                  setFormData({ ...formData, location: e.target.value })
-                }
-                required
-              />
-
-              <div style={{ display: "flex", gap: 10 }}>
-                <button onClick={() => setStep(2)} style={btnStyle(false)}>
+              <div>
+                <label htmlFor="pickup-address" className="label">
+                  Pickup address
+                </label>
+                <input
+                  id="pickup-address"
+                  type="text"
+                  required
+                  placeholder="Enter address manually"
+                  className="input"
+                  value={formData.location}
+                  onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                />
+              </div>
+              <div className="flex gap-3 pt-1">
+                <button type="button" onClick={() => setStep(2)} className="btn-outline flex-1">
                   Back
                 </button>
-                <button disabled={!formData.location} onClick={() => setStep(4)} style={{ ...btnStyle(true), opacity: formData.location ? 1 : 0.35 }}>
+                <button
+                  type="button"
+                  disabled={!formData.location}
+                  onClick={() => setStep(4)}
+                  className="btn-primary flex-1"
+                >
                   Continue
                 </button>
               </div>
-            </motion.div>
+            </motion.section>
           )}
 
           {step === 4 && (
-            // <motion.div key="s4" style={{ padding: 24, borderRadius: 16, background: theme.card, border: `1px solid ${theme.border}`, display: "flex", flexDirection: "column", gap: 16 }}>
-            //   <button onClick={handleSubmit} style={btnStyle(true)}>Submit Request</button>
-            // </motion.div>
-
-            <motion.div
+            <motion.section
               key="s4"
-              initial={{ opacity: 0, x: 20 }}
+              initial={{ opacity: 0, x: 16 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              style={{
-                padding: 24,
-                borderRadius: 16,
-                background: theme.card,
-                border: `1px solid ${theme.border}`,
-                display: "flex",
-                flexDirection: "column",
-                gap: 16,
-              }}
+              exit={{ opacity: 0, x: -16 }}
+              transition={{ duration: 0.2, ease: "easeOut" }}
+              className="card p-5 sm:p-6"
             >
-              <div style={{ fontWeight: 600, color: theme.txt }}>
-                Confirm request
-              </div>
-              {[
-                ["Category", categories.find(c => c.id ===cat)?.name || "N/A"],
-                ["Est. Weight (kg)", formData.weight || "0"],
-                ["Location:", formData.location || "Location Not set"],
-                ["Status", "Pending"],
-              ].map(([l, v]) => (
-                <div
-                  key={l}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    padding: "10px 0",
-                    borderBottom: `1px solid ${theme.border}`,
-                  }}
-                >
-                  <span style={{ fontSize: 13, color: theme.muted }}>{l}</span>
-                  <span
-                    style={{ fontSize: 13, fontWeight: 500, color: theme.txt }}
-                  >
-                    {v}
-                  </span>
-                </div>
-              ))}
-              <div
-                style={{
-                  padding: 12,
-                  borderRadius: 10,
-                  background: "rgba(16,185,129,0.1)",
-                  border: "1px solid rgba(16,185,129,0.2)",
-                  color: E,
-                  fontSize: 13,
-                }}
-              >
-                You'll earn approximately +{estmatedPoints.toFixed(0)} Green Points
-              </div>
-              <div style={{ display: "flex", gap: 10 }}>
-                <button onClick={() => setStep(3)} style={btnStyle(false)}>
+              <h3 className="mb-2 font-semibold text-ink">Confirm request</h3>
+              <dl className="divide-y divide-line">
+                {[
+                  ["Category", selectedCategory?.name || "N/A"],
+                  ["Est. weight (kg)", formData.weight || "0"],
+                  ["Location", formData.location || "Location not set"],
+                  ["Status", "Pending"],
+                ].map(([label, value]) => (
+                  <div key={label} className="flex items-start justify-between gap-4 py-3">
+                    <dt className="shrink-0 text-sm text-muted">{label}</dt>
+                    <dd className="text-right text-sm font-medium break-words text-ink">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-4 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm font-medium text-primary dark:text-accent">
+                <Ic n="trophy" s={16} />
+                You'll earn approximately +{estimatedPoints.toFixed(0)} Green Points
+              </p>
+              <div className="mt-5 flex gap-3">
+                <button type="button" onClick={() => setStep(3)} className="btn-outline flex-1">
                   Back
                 </button>
-                <button onClick={handleSubmit} style={btnStyle(true)}>
-                  Submit request
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={submitting}
+                  className="btn-primary flex-1"
+                >
+                  {submitting ? "Submitting…" : "Submit request"}
                 </button>
               </div>
-            </motion.div>
+            </motion.section>
           )}
         </AnimatePresence>
       </div>

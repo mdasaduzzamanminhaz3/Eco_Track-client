@@ -1,156 +1,71 @@
 import { useEffect, useState } from "react";
-import authApiClient from "../../services/auth-api-client";
 import { motion } from "framer-motion";
+import authApiClient from "../../services/auth-api-client";
 import { Counter } from "../eco/AnimatedCounter";
 import { Ic } from "../ui/Icons";
 
-const StatCards = ({ theme }) => {
-    const E = "#10B981";
+const StatCards = () => {
   const [wallet, setWallet] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [pickup, setPickups] = useState([]);
+  const [pickups, setPickups] = useState([]);
   const [leaderboard, setLeaderboard] = useState([]);
 
   useEffect(() => {
-    const fetchPickups = async () => {
-      try {
-        const res = await authApiClient.get("pickups/");
-        // console.log("fetch pickup in overview", res.data);
-        setPickups(res.data);
-      } catch (error) {
-        console.log("failed pickup", error);
-      }
-    };
-    fetchPickups();
+    authApiClient
+      .get("pickups/")
+      .then((res) => setPickups(Array.isArray(res.data) ? res.data : []))
+      .catch((err) => console.error("Failed to fetch pickups:", err));
+    authApiClient
+      .get("rewards/my-wallet/")
+      .then((res) => setWallet(res.data))
+      .catch((err) => console.error("Failed to fetch wallet data:", err));
+    authApiClient
+      .get("rewards/leaderboard/")
+      .then((res) => setLeaderboard(Array.isArray(res.data) ? res.data : []))
+      .catch((err) => console.error("Failed to fetch leaderboard data:", err));
   }, []);
-  useEffect(() => {
-    const fetchMywallet = async () => {
-      try {
-        const res = await authApiClient.get("rewards/my-wallet/");
-        setWallet(res.data);
-        // console.log("Wallet data:", res.data);
-      } catch (err) {
-        console.error("Failed to fetch wallet data:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchMywallet();
-  }, []);
-    useEffect(() => {
-    const fetchLeaderboard = async () => {
-      try {
-        const res = await authApiClient.get("rewards/leaderboard/");
-        setLeaderboard(res.data);
-        // console.log("Leaderboard data:", res.data);
-      } catch (err) {
-        console.error("Failed to fetch leaderboard data:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchLeaderboard();
-  }, []);
-  const totalVeifiedWaste = pickup?.reduce((acc, current) => {
+
+  const totalVerifiedWaste = pickups.reduce((acc, current) => {
     if (current.status === "COLLECTED" && current.actual_weight !== null) {
-      return acc + current.actual_weight;
+      return acc + (parseFloat(current.actual_weight) || 0);
     }
     return acc;
   }, 0);
-  const myRank =
-    leaderboard.findIndex(
-      (entry) => entry.user_details.id === wallet?.user?.id,
-    ) + 1; // +1 কারণ index 0 থেকে শুরু হয়
+
+  const rankIndex = leaderboard.findIndex(
+    (entry) => entry.user_details?.id === wallet?.user?.id,
+  );
+  const myRank = rankIndex >= 0 ? rankIndex + 1 : null;
+
+  const stats = [
+    { l: "Verified waste", v: totalVerifiedWaste, suf: " kg", ic: "recycle", dec: 1 },
+    { l: "CO₂ saved", v: wallet?.total_carbon_saved || 0, suf: " kg", ic: "leaf", dec: 1 },
+    { l: "Total points", v: wallet?.total_points || 0, suf: "", ic: "trophy" },
+    { l: "Leaderboard rank", v: myRank, pre: "#", ic: "trend" },
+  ];
 
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(4, 1fr)",
-        gap: 14,
-        marginBottom: 16,
-      }}
-    >
-      {[
-        {
-          l: "Verified waste",
-          v: totalVeifiedWaste || 0,
-          suf: " kg",
-          ic: "recycle",
-        },
-        {
-          l: "CO₂ saved",
-          v: wallet?.total_carbon_saved || 0,
-          suf: " kg",
-          ic: "leaf",
-          dec: 1,
-        },
-        {
-          l: "Total points",
-          v: wallet?.total_points || 0,
-          suf: "",
-          ic: "trophy",
-        },
-        {
-          l: "Leaderboard rank",
-          v: myRank > 0 ? myRank : "N/A",
-          pre: myRank > 0 ? "#" : " ",
-          ic: "trend",
-        },
-      ].map((s, i) => (
+    <div className="mb-4 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+      {stats.map((s, i) => (
         <motion.div
           key={s.l}
-          initial={{ opacity: 0, y: 14 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: i * 0.07 }}
-          style={{
-            padding: 20,
-            borderRadius: 16,
-            background: theme.card,
-            border: `1px solid ${theme.border}`,
-          }}
+          transition={{ delay: i * 0.06, duration: 0.35, ease: "easeOut" }}
+          className="card p-4 sm:p-5"
         >
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              marginBottom: 12,
-            }}
-          >
-            <span style={{ fontSize: 12, color: theme.muted }}>{s.l}</span>
-            <div
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: "50%",
-                background: "rgba(16,185,129,0.12)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <Ic n={s.ic} s={14} c={E} />
-            </div>
+          <div className="mb-3 flex items-start justify-between gap-2">
+            <span className="text-xs font-medium text-muted sm:text-[13px]">{s.l}</span>
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
+              <Ic n={s.ic} s={15} />
+            </span>
           </div>
-          <div
-            style={{
-              fontSize: 24,
-              fontWeight: 800,
-              color: theme.txt,
-              marginBottom: 8,
-            }}
-          >
-            {/* custom counter call */}
-            <Counter
-              to={s.v}
-              suffix={s.suf}
-              decimals={s.dec || 0}
-              prefix={s.pre || ""}
-            />
-          </div>
-          {/* <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: E, fontWeight: 600 }}>
-              <Ic n="trend" s={11} c={E} /> +12.4% vs last week
-            </div> */}
+          <p className="text-xl font-extrabold tracking-tight text-ink sm:text-2xl">
+            {s.v === null || s.v === undefined ? (
+              "—"
+            ) : (
+              <Counter to={s.v} suffix={s.suf || ""} decimals={s.dec || 0} prefix={s.pre || ""} />
+            )}
+          </p>
         </motion.div>
       ))}
     </div>

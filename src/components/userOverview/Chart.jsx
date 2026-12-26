@@ -1,153 +1,87 @@
-import { motion } from "framer-motion";
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import AreaChart from "../charts/AreaChart";
-import authApiClient from "../../services/auth-api-client";
 import Gauge from "../charts/Gauge";
+import authApiClient from "../../services/auth-api-client";
 
-const Chart = ({ theme, dark }) => {
-  const E = "#10B981";
-
+const Chart = () => {
   const chartLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-  const [loading, setLoading] = useState(true);
   const [wallet, setWallet] = useState(null);
+
   useEffect(() => {
-    const fetchMywallet = async () => {
-      try {
-        const res = await authApiClient.get("rewards/my-wallet/");
-        setWallet(res.data);
-        // console.log("Wallet data:", res.data);
-      } catch (err) {
-        console.error("Failed to fetch wallet data:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchMywallet();
+    authApiClient
+      .get("rewards/my-wallet/")
+      .then((res) => setWallet(res.data))
+      .catch((err) => console.error("Failed to fetch wallet data:", err));
   }, []);
 
-const getWeeklyData = () => {
-    const weeklyPoints = new Array(7).fill(0); 
-    if (!wallet || !Array.isArray(wallet.transactions)) {
-      return weeklyPoints;
-    }
-
+  const getWeeklyData = () => {
+    const weeklyPoints = new Array(7).fill(0);
+    if (!wallet || !Array.isArray(wallet.transactions)) return weeklyPoints;
     wallet.transactions.forEach((t) => {
-      if (t.created_at && typeof t.points === 'number') {
+      if (t.created_at && typeof t.points === "number") {
         const date = new Date(t.created_at);
         let dayIndex = date.getDay();
         dayIndex = dayIndex === 0 ? 6 : dayIndex - 1;
-        
         weeklyPoints[dayIndex] += t.points;
       }
     });
     return weeklyPoints;
   };
 
-  const dynamicChartData = getWeeklyData();
+  const totalPoints = wallet?.total_points || 0;
+  const levelTarget = 1000;
+  const scorePct = Math.min(100, (totalPoints / levelTarget) * 100);
+
   return (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: "1fr 320px",
-        gap: 14,
-        marginBottom: 16,
-      }}
-    >
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
+    <div className="mb-4 grid gap-4 xl:grid-cols-[1fr_320px]">
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.2 }}
-        style={{
-          padding: 20,
-          borderRadius: 16,
-          background: theme.card,
-          border: `1px solid ${theme.border}`,
-        }}
+        transition={{ delay: 0.15, duration: 0.35, ease: "easeOut" }}
+        className="card min-w-0 p-5"
+        aria-label="Weekly activity"
       >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            marginBottom: 16,
-          }}
-        >
+        <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <div style={{ fontWeight: 600, color: theme.txt, marginBottom: 3 }}>
-              Weekly waste diverted
-            </div>
-            <div style={{ fontSize: 12, color: theme.muted }}>
-              kg per day, verified by recyclers
-            </div>
+            <h3 className="font-semibold text-ink">Weekly Green Points</h3>
+            <p className="mt-0.5 text-xs text-muted">Points earned per day from verified pickups</p>
           </div>
-          <div
-            style={{
-              fontSize: 12,
-              padding: "4px 12px",
-              borderRadius: 8,
-              background: dark ? "rgba(255,255,255,0.06)" : "#f3f4f6",
-              color: theme.muted,
-            }}
-          >
+          <span className="shrink-0 rounded-lg bg-soft px-2.5 py-1 text-xs font-medium text-muted">
             This week
-          </div>
+          </span>
         </div>
-        <AreaChart data={dynamicChartData} labels={chartLabels} />
-      </motion.div>
-      {/* Sustainability score */}
-      <motion.div
-        initial={{ opacity: 0, y: 14 }}
+        <AreaChart data={getWeeklyData()} labels={chartLabels} />
+      </motion.section>
+
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.27 }}
-        style={{
-          padding: 20,
-          borderRadius: 16,
-          background: theme.card,
-          border: `1px solid ${theme.border}`,
-          display: "flex",
-          flexDirection: "column",
-        }}
+        transition={{ delay: 0.22, duration: 0.35, ease: "easeOut" }}
+        className="card flex flex-col p-5"
+        aria-label="Sustainability score"
       >
-        <div style={{ fontWeight: 600, color: theme.txt, marginBottom: 16 }}>
-          Sustainability score
+        <h3 className="font-semibold text-ink">Sustainability score</h3>
+        <div className="flex flex-1 items-center justify-center py-2">
+          <Gauge pct={scorePct} />
         </div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            marginBottom: 12,
-          }}
-        >
-          <Gauge pct={78} />
-        </div>
-        <div style={{ marginTop: "auto" }}>
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              fontSize: 12,
-              marginBottom: 6,
-            }}
-          >
-            <span style={{ color: theme.muted }}>Next: Forest Guardian</span>
-            <span style={{ color: E, fontWeight: 600 }}>780/1000</span>
+        <div>
+          <div className="mb-1.5 flex justify-between text-xs">
+            <span className="text-muted">Next: Forest Guardian</span>
+            <span className="font-semibold text-primary dark:text-accent">
+              {Math.min(totalPoints, levelTarget)}/{levelTarget}
+            </span>
           </div>
-          <div
-            style={{
-              height: 6,
-              borderRadius: 99,
-              background: dark ? "rgba(255,255,255,0.07)" : "#e5e7eb",
-              overflow: "hidden",
-            }}
-          >
+          <div className="h-1.5 overflow-hidden rounded-full bg-soft">
             <motion.div
-              style={{ height: "100%", borderRadius: 99, background: E }}
+              className="h-full rounded-full bg-gradient-to-r from-primary to-accent"
               initial={{ width: 0 }}
-              animate={{ width: "78%" }}
-              transition={{ duration: 1.4 }}
+              animate={{ width: `${scorePct}%` }}
+              transition={{ duration: 0.9, ease: "easeOut" }}
             />
           </div>
         </div>
-      </motion.div>
+      </motion.section>
     </div>
   );
 };
