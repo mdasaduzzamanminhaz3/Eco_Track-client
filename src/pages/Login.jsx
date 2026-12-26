@@ -32,7 +32,7 @@ export function Login() {
   return (
     <AuthLayout
       title="Sign in"
-      subtitle="Welcome back. Track your sustainability impact."
+      subtitle="Sign in to book pickups and check your points balance."
       footer={
         <>
           New to EcoTrack?{" "}

@@ -50,7 +50,7 @@ export function Register() {
   return (
     <AuthLayout
       title="Create your account"
-      subtitle="Join a community turning waste into measurable impact."
+      subtitle="Households book pickups and earn points. Recyclers collect on a route."
       footer={
         <>
           Already have an account?{" "}
@@ -77,13 +77,13 @@ export function Register() {
               role="radio"
               aria-checked={selected}
               onClick={() => setRole(r.v)}
-              className={`cursor-pointer rounded-2xl border p-3.5 text-left transition-colors ${
+              className={`cursor-pointer rounded-md border p-3.5 text-left transition-colors ${
                 selected
                   ? "border-accent bg-accent-soft"
                   : "border-line bg-surface hover:bg-soft"
               }`}
             >
-              <span className={selected ? "text-primary dark:text-accent" : "text-muted"}>
+              <span className={selected ? "text-ink" : "text-muted"}>
                 <Ic n={r.ic} s={18} />
               </span>
               <span className="mt-2 block text-sm font-semibold text-ink">{r.t}</span>
@@ -94,7 +94,7 @@ export function Register() {
       </div>
 
       {role === "recycler" && (
-        <p className="mb-5 flex items-start gap-2 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-[13px] leading-relaxed font-medium text-primary dark:text-accent" role="note">
+        <p className="mb-5 flex items-start gap-2 rounded-md border border-line bg-accent-soft px-4 py-3 text-[13px] leading-relaxed font-medium text-ink" role="note">
           <Ic n="shield" s={16} />
           Recycler accounts need admin approval before you can see pickup
           locations or accept jobs. You can sign in right away and we will

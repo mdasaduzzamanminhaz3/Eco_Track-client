@@ -52,7 +52,7 @@ export function ResetPasswordConfirm() {
           className={
             status.type === "error"
               ? "alert-error mb-5"
-              : "mb-5 flex items-start gap-2 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm font-medium text-primary dark:text-accent"
+              : "mb-5 flex items-start gap-2 rounded-md border border-line bg-accent-soft px-4 py-3 text-sm font-medium text-ink"
           }
         >
           {status.type === "success" && <Ic n="check" s={16} />}

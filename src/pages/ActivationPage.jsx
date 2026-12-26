@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import authApiClient from "../services/auth-api-client";
 import { AuthLayout } from "../components/ui/AuthLayout";
 import { Ic } from "../components/ui/Icons";
+import { SkeletonBlock, SkeletonRegion } from "../components/ui/Skeleton";
 
 export function ActivationPage() {
   const { uid, token } = useParams();
@@ -37,23 +38,19 @@ export function ActivationPage() {
     >
       <div className="flex flex-col items-center py-2 text-center">
         {status === "loading" && (
-          <>
-            <span
-              className="h-11 w-11 animate-spin rounded-full border-[3px] border-accent-soft border-t-primary"
-              aria-hidden="true"
-            />
-            <p className="mt-4 text-sm font-medium text-muted" role="status">
-              Activating your account…
-            </p>
-          </>
+          <SkeletonRegion label="Activating your account" className="flex w-full flex-col items-center">
+            <SkeletonBlock className="h-14 w-14" />
+            <SkeletonBlock className="mt-4 h-5 w-40" />
+            <SkeletonBlock className="mt-2 h-4 w-64 max-w-full" />
+          </SkeletonRegion>
         )}
 
         {status === "success" && (
           <>
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
+            <span className="flex h-14 w-14 items-center justify-center rounded-md border border-line bg-soft text-primary">
               <Ic n="check" s={26} />
             </span>
-            <h2 className="mt-4 text-lg font-bold text-ink">Congratulations!</h2>
+            <h2 className="mt-4 text-lg font-bold text-ink">Account activated</h2>
             <p className="mt-1.5 text-sm text-muted">
               Your account has been successfully activated. Redirecting you to sign in…
             </p>
@@ -65,7 +62,7 @@ export function ActivationPage() {
 
         {status === "error" && (
           <>
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-danger-soft text-danger">
+            <span className="flex h-14 w-14 items-center justify-center rounded-md border border-line bg-danger-soft text-danger">
               <Ic n="x" s={26} />
             </span>
             <h2 className="mt-4 text-lg font-bold text-ink">Activation failed</h2>
