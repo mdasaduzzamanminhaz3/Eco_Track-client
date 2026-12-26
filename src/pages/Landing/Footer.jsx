@@ -77,11 +77,11 @@ export function Footer() {
                 {column.links.map((link) => (
                   <li key={link.name}>
                     {link.to ? (
-                      <Link to={link.to} className="inline-flex min-h-9 items-center text-rail-ink/85 transition-colors hover:text-accent">
+                      <Link to={link.to} className="inline-flex min-h-11 items-center text-rail-ink/85 transition-colors hover:text-accent">
                         {link.name}
                       </Link>
                     ) : (
-                      <a href={link.href} className="inline-flex min-h-9 items-center text-rail-ink/85 transition-colors hover:text-accent">
+                      <a href={link.href} className="inline-flex min-h-11 items-center text-rail-ink/85 transition-colors hover:text-accent">
                         {link.name}
                       </a>
                     )}

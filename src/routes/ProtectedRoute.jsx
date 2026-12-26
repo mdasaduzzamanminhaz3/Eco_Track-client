@@ -1,10 +1,11 @@
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuthContext } from "../hooks/useAuthContext";
 import { Logo } from "../components/ui/Logo";
 import { PageSkeleton } from "../components/ui/Skeleton";
 
 export default function ProtectedRoute() {
   const { authTokens, loading } = useAuthContext();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -29,5 +30,9 @@ export default function ProtectedRoute() {
     }
   }
 
-  return hasAccess ? <Outlet /> : <Navigate to="/login" replace />;
+  return hasAccess ? (
+    <Outlet />
+  ) : (
+    <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+  );
 }

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { useAuthContext } from "../hooks/useAuthContext";
 import { AuthLayout, PasswordInput, SubmitButton } from "../components/ui/AuthLayout";
@@ -8,6 +8,11 @@ export function Login() {
   const [loading, setLoading] = useState(false);
   const [localError, setLocalError] = useState("");
   const navigate = useNavigate();
+  const location = useLocation();
+  const returnTo =
+    typeof location.state?.from === "string" && location.state.from.startsWith("/")
+      ? location.state.from
+      : "/dashboard";
   const { loginUser, error: authError } = useAuthContext();
   const {
     register,
@@ -21,7 +26,7 @@ export function Login() {
     const result = await loginUser({ email: data.email, password: data.password });
     setLoading(false);
     if (result?.success) {
-      navigate("/dashboard", { replace: true });
+      navigate(returnTo, { replace: true });
     } else {
       setLocalError(result?.message || "Invalid credentials. Please try again.");
     }

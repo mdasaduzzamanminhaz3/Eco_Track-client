@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { Ic } from "../components/ui/Icons";
 import { Logo } from "../components/ui/Logo";
@@ -65,6 +66,30 @@ export function Landing() {
   const navigate = useNavigate();
   const { user } = useAuthContext();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [activeSection, setActiveSection] = useState("");
+
+  // Highlight the nav link for the section currently on screen.
+  useEffect(() => {
+    const sections = NAV_LINKS.map((l) => document.querySelector(l.href)).filter(Boolean);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) setActiveSection(`#${entry.target.id}`);
+        }
+      },
+      { rootMargin: "-30% 0px -60% 0px" },
+    );
+    sections.forEach((s) => observer.observe(s));
+    return () => observer.disconnect();
+  }, []);
+
+  // Mobile menu: Escape closes it.
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onKey = (e) => e.key === "Escape" && setMenuOpen(false);
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [menuOpen]);
   const { data, failed } = useLandingData();
   const { stats, categories, hubs, leaders } = data;
   const pickupTarget = user ? "/pickups" : "/register";
@@ -73,7 +98,7 @@ export function Landing() {
     <div className="min-h-screen bg-canvas text-ink">
       {/* Utility strip: live service numbers, theme, sign-in */}
       <div className="border-b border-rail-line bg-rail text-rail-ink">
-        <div className="mx-auto flex min-h-9 max-w-6xl items-center gap-4 px-4 font-mono text-[11px] tracking-[0.08em] uppercase sm:px-6">
+        <div className="mx-auto flex min-h-11 max-w-6xl items-center gap-4 px-4 font-mono text-[11px] tracking-[0.08em] uppercase sm:px-6">
           {stats ? (
             <p className="truncate">
               <span className="text-accent">{Number(stats.total_waste_kg || 0).toFixed(1)} kg</span>{" "}
@@ -88,13 +113,13 @@ export function Landing() {
             </SkeletonRegion>
           )}
           <div className="ml-auto flex items-center gap-1">
-            <ThemeToggle className="h-8 w-8 border-rail-line bg-transparent text-rail-muted hover:border-rail-muted hover:text-rail-ink" />
+            <ThemeToggle className="border-rail-line bg-transparent text-rail-muted hover:border-rail-muted hover:text-rail-ink" />
             {user ? (
-              <Link to="/dashboard" className="px-2 py-1.5 hover:text-accent">
+              <Link to="/dashboard" className="flex min-h-11 items-center px-2 hover:text-accent">
                 Dashboard
               </Link>
             ) : (
-              <Link to="/login" className="px-2 py-1.5 hover:text-accent">
+              <Link to="/login" className="flex min-h-11 items-center px-2 hover:text-accent">
                 Sign in
               </Link>
             )}
@@ -107,11 +132,25 @@ export function Landing() {
         <div className="mx-auto flex h-[68px] max-w-6xl items-center gap-6 px-4 sm:px-6">
           <Logo />
           <nav className="ml-2 hidden items-center gap-6 text-sm font-medium text-muted lg:flex" aria-label="Main">
-            {NAV_LINKS.map((link) => (
-              <a key={link.label} href={link.href} className="py-2 transition-colors hover:text-ink">
-                {link.label}
-              </a>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const active = activeSection === link.href;
+              return (
+                <a
+                  key={link.label}
+                  href={link.href}
+                  aria-current={active ? "true" : undefined}
+                  className={`relative py-2 transition-colors hover:text-ink ${active ? "font-semibold text-ink" : ""}`}
+                >
+                  {link.label}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute inset-x-0 -bottom-0.5 h-[2px] origin-left bg-accent transition-transform duration-300 ${
+                      active ? "scale-x-100" : "scale-x-0"
+                    }`}
+                  />
+                </a>
+              );
+            })}
           </nav>
           <div className="ml-auto flex items-center gap-2">
             <button
@@ -126,14 +165,24 @@ export function Landing() {
               className="icon-btn lg:hidden"
               aria-label={menuOpen ? "Close menu" : "Open menu"}
               aria-expanded={menuOpen}
+              aria-controls="mobile-nav"
               onClick={() => setMenuOpen((o) => !o)}
             >
               <Ic n={menuOpen ? "x" : "menu"} s={18} />
             </button>
           </div>
         </div>
+        <AnimatePresence initial={false}>
         {menuOpen && (
-          <nav className="border-t border-line bg-surface lg:hidden" aria-label="Mobile">
+          <motion.nav
+            id="mobile-nav"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+            className="overflow-hidden border-t border-line bg-surface lg:hidden"
+            aria-label="Mobile"
+          >
             <ul className="divide-y divide-line">
               {NAV_LINKS.map((link) => (
                 <li key={link.label}>
@@ -159,8 +208,9 @@ export function Landing() {
                 </button>
               </li>
             </ul>
-          </nav>
+          </motion.nav>
         )}
+        </AnimatePresence>
       </header>
 
       <main className="mx-auto max-w-6xl px-4 sm:px-6">
@@ -186,7 +236,7 @@ export function Landing() {
             </div>
             <p className="mt-8 border-t border-line pt-4 font-mono text-[11px] leading-relaxed tracking-[0.08em] text-muted uppercase">
               {hubs
-                ? `Hubs in ${hubs.map((h) => h.address.split(",")[0]).join(" · ")}`
+                ? `Hubs in ${hubs.map((h) => (h.address || "").split(",")[0]).filter(Boolean).join(" · ")}`
                 : "Hubs across Dhaka"}
               {"  "}·{"  "}Sat–Thu collection
             </p>
@@ -243,7 +293,7 @@ export function Landing() {
               ].map(([value, label], i) => (
                 <div
                   key={label}
-                  className={`border-line px-4 py-5 sm:px-6 ${i % 2 === 0 ? "border-r" : ""} ${i < 3 ? "lg:border-r" : ""}`}
+                  className={`border-line px-4 py-5 sm:px-6 ${i % 2 === 0 ? "border-r" : ""} ${i < 2 ? "border-b lg:border-b-0" : ""} ${i < 3 ? "lg:border-r" : ""}`}
                 >
                   <dd className="num text-3xl font-semibold text-ink">{value}</dd>
                   <dt className="mt-1.5 font-mono text-[11px] tracking-[0.1em] text-muted uppercase">
@@ -437,10 +487,10 @@ export function Landing() {
               </p>
               <button
                 type="button"
-                onClick={() => navigate("/register")}
+                onClick={() => navigate(user ? "/dashboard" : "/register")}
                 className="btn-accent mt-7 px-6"
               >
-                Register as a recycler
+                {user ? "Open your dashboard" : "Register as a recycler"}
               </button>
             </div>
             <ul className="mt-8 divide-y divide-rail-line border-y border-rail-line lg:mt-0">
@@ -478,7 +528,7 @@ export function Landing() {
               [
                 "Which areas do you cover?",
                 hubs
-                  ? `Pickups are routed to hubs in ${hubs.map((h) => h.address.split(",")[0]).join(", ")}. If your area is not listed, register anyway — coverage follows demand.`
+                  ? `Pickups are routed to hubs in ${hubs.map((h) => (h.address || "").split(",")[0]).filter(Boolean).join(", ")}. If your area is not listed, register anyway — coverage follows demand.`
                   : "Pickups are routed to the nearest hub that accepts the category. Hub locations are listed above.",
               ],
               [

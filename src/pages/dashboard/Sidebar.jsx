@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Ic } from "../../components/ui/Icons";
 import { Logo } from "../../components/ui/Logo";
@@ -57,7 +58,13 @@ function RailContent({ page, setPage, user, onLogout, onNavigate }) {
   return (
     <div className="flex h-full flex-col bg-rail text-rail-ink">
       <div className="flex h-[68px] items-center border-b border-rail-line px-5">
-        <Logo tone="paper" to="/dashboard" />
+        <Logo
+          tone="paper"
+          to="/dashboard"
+          onClick={() =>
+            go(user?.role?.toLowerCase() === "recycler" ? "recycler-overview" : "overview")
+          }
+        />
       </div>
 
       <nav className="flex-1 overflow-y-auto py-4" aria-label="Dashboard">
@@ -82,7 +89,12 @@ function RailContent({ page, setPage, user, onLogout, onNavigate }) {
                       }`}
                     >
                       {active && (
-                        <span className="absolute inset-y-0 left-0 w-[3px] bg-accent" aria-hidden="true" />
+                        <motion.span
+                          layoutId="rail-active"
+                          className="absolute inset-y-0 left-0 w-[3px] bg-accent"
+                          aria-hidden="true"
+                          transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                        />
                       )}
                       <Ic n={item.ic} s={17} />
                       {item.l}
@@ -113,7 +125,7 @@ function RailContent({ page, setPage, user, onLogout, onNavigate }) {
             onClick={onLogout}
             aria-label="Log out"
             title="Log out"
-            className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-md text-rail-muted transition-colors hover:bg-rail-soft hover:text-rail-ink"
+            className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-md text-rail-muted transition-colors hover:bg-rail-soft hover:text-rail-ink"
           >
             <Ic n="logout" s={16} />
           </button>
@@ -133,6 +145,19 @@ function RailContent({ page, setPage, user, onLogout, onNavigate }) {
 }
 
 export function Sidebar({ page, setPage, user, onLogout, mobileOpen, onCloseMobile }) {
+  // Drawer: Escape closes, page behind it does not scroll.
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const onKey = (e) => e.key === "Escape" && onCloseMobile();
+    document.addEventListener("keydown", onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileOpen, onCloseMobile]);
+
   return (
     <>
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 lg:block">
@@ -163,7 +188,7 @@ export function Sidebar({ page, setPage, user, onLogout, mobileOpen, onCloseMobi
                 type="button"
                 onClick={onCloseMobile}
                 aria-label="Close menu"
-                className="absolute top-3.5 right-3 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-md border border-rail-line text-rail-muted hover:text-rail-ink"
+                className="absolute top-3 right-3 z-10 flex h-11 w-11 cursor-pointer items-center justify-center rounded-md border border-rail-line text-rail-muted hover:text-rail-ink"
               >
                 <Ic n="x" s={17} />
               </button>
@@ -197,15 +222,16 @@ export function BottomBar({ page, setPage, user, unreadCount = 0 }) {
         { k: "overview", ic: "grid", l: "Home" },
         { k: "pickup", ic: "plus", l: "Pickup" },
         { k: "map", ic: "map", l: "Map" },
+        { k: "leaderboard", ic: "trophy", l: "Board" },
         { k: "chat", ic: "chat", l: "Chat" },
-        { k: "notifications", ic: "bell", l: "Alerts" },
+        { k: "profile", ic: "user", l: "Profile" },
       ];
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-30 border-t border-rail-line bg-rail pb-[env(safe-area-inset-bottom)] text-rail-ink lg:hidden"
       aria-label="Primary"
     >
-      <ul className="grid grid-cols-5">
+      <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
         {tabs.map((tab) => {
           const active = page === tab.k;
           return (
@@ -219,7 +245,12 @@ export function BottomBar({ page, setPage, user, unreadCount = 0 }) {
                 }`}
               >
                 {active && (
-                  <span className="absolute inset-x-4 top-0 h-[3px] bg-accent" aria-hidden="true" />
+                  <motion.span
+                    layoutId="bottombar-active"
+                    className="absolute inset-x-4 top-0 h-[3px] bg-accent"
+                    aria-hidden="true"
+                    transition={{ type: "spring", stiffness: 500, damping: 40 }}
+                  />
                 )}
                 <span className="relative">
                   <Ic n={tab.ic} s={20} />

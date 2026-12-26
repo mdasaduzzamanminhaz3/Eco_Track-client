@@ -1,5 +1,5 @@
-import { Suspense, lazy } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Suspense, lazy, useEffect } from "react";
+import { Route, Routes, useLocation } from "react-router-dom";
 import { Landing } from "../pages/Landing";
 import ProtectedRoute from "./ProtectedRoute";
 import { Logo } from "../components/ui/Logo";
@@ -29,9 +29,27 @@ function PageFallback() {
   );
 }
 
+/* Route changes start at the top; hash links scroll to their section.
+   Without this, navigating from the footer kept the old scroll position. */
+function ScrollManager() {
+  const { pathname, hash } = useLocation();
+  useEffect(() => {
+    if (hash) {
+      const el = document.querySelector(hash);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname, hash]);
+  return null;
+}
+
 export default function AppRoutes() {
   return (
     <Suspense fallback={<PageFallback />}>
+      <ScrollManager />
       <Routes>
         {/* Public routes */}
         <Route path="/" element={<Landing />} />

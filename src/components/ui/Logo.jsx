@@ -35,11 +35,12 @@ export function LogoMark({ size = 36, tone = "ink", className = "" }) {
   );
 }
 
-export function Logo({ to = "/", compact = false, tone = "ink", className = "" }) {
+export function Logo({ to = "/", compact = false, tone = "ink", className = "", onClick }) {
   const wordInk = tone === "paper" ? "text-[#f6f3ec]" : "text-ink";
   return (
     <Link
       to={to}
+      onClick={onClick}
       className={`inline-flex items-center gap-2.5 ${className}`}
       aria-label="EcoTrack home"
     >

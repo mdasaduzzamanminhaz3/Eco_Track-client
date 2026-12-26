@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuthContext } from "../hooks/useAuthContext";
 import { Ic } from "../components/ui/Icons";
 import { Logo } from "../components/ui/Logo";
@@ -38,7 +38,21 @@ const RECYCLER_ONLY_PAGES = ["recycler-overview", "recycler-history"];
 export default function Dashboard({ initialPage = null }) {
   const { user, logoutUser, loading, authTokens } = useAuthContext();
   const navigate = useNavigate();
-  const [page, setPage] = useState(initialPage);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // The active page lives in the URL (?page=chat) so the back button,
+  // refresh and shared links land on the right page instead of overview.
+  const page = searchParams.get("page") || initialPage;
+  const setPage = (key) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.set("page", key);
+        return next;
+      },
+      { preventScrollReset: true },
+    );
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
   const [mobileOpen, setMobileOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
 
@@ -164,7 +178,7 @@ export default function Dashboard({ initialPage = null }) {
               type="button"
               onClick={() => setPage("profile")}
               aria-label="Your profile"
-              className="hidden h-11 w-11 cursor-pointer items-center justify-center rounded-md bg-primary font-display text-[13px] font-extrabold text-on-primary sm:flex"
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-md bg-primary font-display text-[13px] font-extrabold text-on-primary transition-transform hover:-translate-y-px"
             >
               {initialsOf(user)}
             </button>
