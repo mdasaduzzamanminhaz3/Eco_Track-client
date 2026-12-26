@@ -1,9 +1,14 @@
+import { useId } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+
 /* Crafted SVG visuals that explain the product — no stock photos.
    Line style: ink strokes, signal-orange route, pine hub. Colors come
    from CSS variables so diagrams work in light and dark mode. */
 
 /* Pickup route diagram: house -> stops -> hub, drawn like a dispatch map. */
 export function RouteDiagram({ className = "", tone = "ink" }) {
+  const reduce = useReducedMotion();
+  const routeId = useId().replace(/[^a-zA-Z0-9]/g, "");
   const line = tone === "paper" ? "#ece8dc" : "var(--ink)";
   const faint = tone === "paper" ? "rgba(236,232,220,0.35)" : "var(--line)";
   const label = tone === "paper" ? "#9db3a4" : "var(--muted)";
@@ -21,15 +26,37 @@ export function RouteDiagram({ className = "", tone = "ink" }) {
       {[80, 160, 240, 320, 400, 480].map((x) => (
         <line key={`v${x}`} x1={x} y1="0" x2={x} y2="300" stroke={faint} strokeWidth="1" />
       ))}
-      {/* route */}
+      {/* route: draws itself home -> doorstep stops -> hub, then a
+          pickup marker travels the same journey on a gentle loop */}
       <path
+        d="M70 235 H170 V160 H285 V95 H420"
+        fill="none"
+        stroke={faint}
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+        strokeDasharray="2 7"
+      />
+      <motion.path
+        id={routeId}
         d="M70 235 H170 V160 H285 V95 H420"
         fill="none"
         stroke="#e4572e"
         strokeWidth="3.5"
         strokeLinejoin="round"
         strokeLinecap="round"
+        initial={reduce ? false : { pathLength: 0 }}
+        whileInView={{ pathLength: 1 }}
+        viewport={{ once: true, margin: "-40px" }}
+        transition={{ duration: 1.6, ease: "easeInOut" }}
       />
+      {!reduce && (
+        <circle r="6" fill="#e4572e" stroke="var(--surface)" strokeWidth="2.5">
+          <animateMotion dur="7s" repeatCount="indefinite" begin="1.2s">
+            <mpath href={`#${routeId}`} />
+          </animateMotion>
+        </circle>
+      )}
       {/* house */}
       <g stroke={line} strokeWidth="2.4" fill="none" strokeLinejoin="round">
         <path d="M48 235v-26l22-18 22 18v26" />
@@ -46,12 +73,24 @@ export function RouteDiagram({ className = "", tone = "ink" }) {
         [285, 95],
       ].map(([x, y], i) => (
         <g key={i}>
-          <circle cx={x} cy={y} r="6" fill="var(--surface)" stroke={line} strokeWidth="2.4" />
+          <motion.circle
+            cx={x}
+            cy={y}
+            r="6"
+            fill="var(--surface)"
+            stroke={line}
+            strokeWidth="2.4"
+            initial={reduce ? false : { scale: 0.4, opacity: 0 }}
+            whileInView={{ scale: 1, opacity: 1 }}
+            viewport={{ once: true, margin: "-40px" }}
+            style={{ transformOrigin: `${x}px ${y}px` }}
+            transition={{ delay: 0.45 + i * 0.4, duration: 0.35, ease: "easeOut" }}
+          />
           <circle cx={x} cy={y} r="2" fill={line} />
         </g>
       ))}
       <text x="228" y="148" textAnchor="middle" fontFamily="IBM Plex Mono, monospace" fontSize="11" letterSpacing="1.5" fill={label}>
-        DOORSTEP STOPS
+        DOORSTEP WEIGH-IN
       </text>
       {/* hub */}
       <g>

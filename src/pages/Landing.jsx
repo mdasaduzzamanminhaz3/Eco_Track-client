@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
 import { Ic } from "../components/ui/Icons";
@@ -10,6 +10,8 @@ import { useAuthContext } from "../hooks/useAuthContext";
 import apiClient from "../services/api-client";
 import { asList, dedupeCategories } from "../services/api-utils";
 import { Footer } from "./Landing/Footer";
+import { initialsOf } from "../components/ui/user-utils";
+import { CountUp, Reveal } from "../components/ui/Reveal";
 
 const NAV_LINKS = [
   { label: "How it works", href: "#how" },
@@ -62,11 +64,55 @@ function LoadError({ what }) {
   );
 }
 
+
+function FaqItem({ q, a, open, onToggle }) {
+  return (
+    <div className="py-1">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 py-2 text-left font-display text-[17px] font-bold text-ink"
+      >
+        {q}
+        <span
+          aria-hidden="true"
+          className={`num shrink-0 text-accent transition-transform duration-300 ${open ? "rotate-45" : ""}`}
+        >
+          +
+        </span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 0.61, 0.36, 1] }}
+            className="overflow-hidden"
+          >
+            <p className="max-w-3xl pb-4 text-sm leading-relaxed text-muted">{a}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export function Landing() {
   const navigate = useNavigate();
   const { user } = useAuthContext();
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("");
+  const [scrolled, setScrolled] = useState(false);
+  const [openFaq, setOpenFaq] = useState(0);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   // Highlight the nav link for the section currently on screen.
   useEffect(() => {
@@ -96,42 +142,20 @@ export function Landing() {
 
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      {/* Utility strip: live service numbers, theme, sign-in */}
-      <div className="border-b border-rail-line bg-rail text-rail-ink">
-        <div className="mx-auto flex min-h-11 max-w-6xl items-center gap-4 px-4 font-mono text-[11px] tracking-[0.08em] uppercase sm:px-6">
-          {stats ? (
-            <p className="truncate">
-              <span className="text-accent">{Number(stats.total_waste_kg || 0).toFixed(1)} kg</span>{" "}
-              collected · {stats.recycling_hubs ?? 0} hubs in Dhaka ·{" "}
-              {stats.green_points_issued ?? 0} points issued
-            </p>
-          ) : failed.stats ? (
-            <p className="text-rail-muted">Waste pickup service — Dhaka</p>
-          ) : (
-            <SkeletonRegion label="Loading service numbers" className="flex items-center">
-              <SkeletonBlock className="h-3 w-56 bg-rail-soft" />
-            </SkeletonRegion>
-          )}
-          <div className="ml-auto flex items-center gap-1">
-            <ThemeToggle className="border-rail-line bg-transparent text-rail-muted hover:border-rail-muted hover:text-rail-ink" />
-            {user ? (
-              <Link to="/dashboard" className="flex min-h-11 items-center px-2 hover:text-accent">
-                Dashboard
-              </Link>
-            ) : (
-              <Link to="/login" className="flex min-h-11 items-center px-2 hover:text-accent">
-                Sign in
-              </Link>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Main bar */}
-      <header className="sticky top-0 z-50 border-b border-line bg-canvas">
-        <div className="mx-auto flex h-[68px] max-w-6xl items-center gap-6 px-4 sm:px-6">
-          <Logo />
-          <nav className="ml-2 hidden items-center gap-6 text-sm font-medium text-muted lg:flex" aria-label="Main">
+      {/* Navbar: one clear bar. Live numbers live in the hero ledger;
+          the primary action is unmissable in both auth states. */}
+      <header
+        className={`sticky top-0 z-50 border-b bg-canvas transition-shadow duration-300 ${
+          scrolled ? "border-line shadow-[0_1px_0_var(--line),0_10px_28px_-18px_rgba(28,36,32,0.35)]" : "border-transparent"
+        }`}
+      >
+        <div
+          className={`mx-auto flex max-w-6xl items-center gap-4 px-4 transition-[height] duration-300 sm:px-6 lg:gap-8 ${
+            scrolled ? "h-16" : "h-[76px]"
+          }`}
+        >
+          <Logo className="shrink-0 [&_span]:text-[22px]" />
+          <nav className="hidden items-center gap-7 text-[15px] font-medium text-muted lg:flex" aria-label="Main">
             {NAV_LINKS.map((link) => {
               const active = activeSection === link.href;
               return (
@@ -139,12 +163,12 @@ export function Landing() {
                   key={link.label}
                   href={link.href}
                   aria-current={active ? "true" : undefined}
-                  className={`relative py-2 transition-colors hover:text-ink ${active ? "font-semibold text-ink" : ""}`}
+                  className={`group relative py-2 transition-colors hover:text-ink ${active ? "font-semibold text-ink" : ""}`}
                 >
                   {link.label}
                   <span
                     aria-hidden="true"
-                    className={`absolute inset-x-0 -bottom-0.5 h-[2px] origin-left bg-accent transition-transform duration-300 ${
+                    className={`absolute inset-x-0 -bottom-0.5 h-[2px] origin-left bg-accent transition-transform duration-300 group-hover:scale-x-100 ${
                       active ? "scale-x-100" : "scale-x-0"
                     }`}
                   />
@@ -152,14 +176,37 @@ export function Landing() {
               );
             })}
           </nav>
-          <div className="ml-auto flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => navigate(pickupTarget)}
-              className="btn-accent hidden px-4 sm:inline-flex"
-            >
-              Schedule pickup
-            </button>
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <ThemeToggle />
+            {user ? (
+              <>
+                <span
+                  className="hidden h-11 w-11 items-center justify-center rounded-md bg-primary font-display text-[13px] font-extrabold text-on-primary md:flex"
+                  aria-hidden="true"
+                >
+                  {initialsOf(user)}
+                </span>
+                <Link to="/dashboard" className="btn-primary px-4 sm:px-5">
+                  Dashboard <Ic n="arrow" s={15} />
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/login"
+                  className="hidden min-h-11 items-center rounded-md px-3 text-[15px] font-semibold text-ink transition-colors hover:bg-soft sm:flex"
+                >
+                  Log in
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => navigate(pickupTarget)}
+                  className="btn-accent px-4 sm:px-5"
+                >
+                  Schedule pickup
+                </button>
+              </>
+            )}
             <button
               type="button"
               className="icon-btn lg:hidden"
@@ -184,28 +231,48 @@ export function Landing() {
             aria-label="Mobile"
           >
             <ul className="divide-y divide-line">
-              {NAV_LINKS.map((link) => (
-                <li key={link.label}>
+              {NAV_LINKS.map((link, i) => (
+                <motion.li
+                  key={link.label}
+                  initial={{ opacity: 0, x: -10 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.04 * i, duration: 0.25, ease: "easeOut" }}
+                >
                   <a
                     href={link.href}
                     onClick={() => setMenuOpen(false)}
-                    className="flex min-h-12 items-center px-4 text-[15px] font-medium text-ink"
+                    className="flex min-h-14 items-center gap-3 px-4 text-base font-semibold text-ink transition-colors hover:bg-soft"
                   >
+                    <span className="num text-xs font-semibold text-accent">0{i + 1}</span>
                     {link.label}
+                    <span className="ml-auto text-muted">
+                      <Ic n="arrow" s={15} />
+                    </span>
                   </a>
-                </li>
+                </motion.li>
               ))}
-              <li className="p-4">
-                <button
-                  type="button"
-                  className="btn-accent w-full"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    navigate(pickupTarget);
-                  }}
-                >
-                  Schedule pickup
-                </button>
+              <li className="grid gap-2.5 p-4">
+                {user ? (
+                  <Link to="/dashboard" className="btn-primary w-full" onClick={() => setMenuOpen(false)}>
+                    Dashboard <Ic n="arrow" s={15} />
+                  </Link>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="btn-accent w-full"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        navigate(pickupTarget);
+                      }}
+                    >
+                      Schedule pickup
+                    </button>
+                    <Link to="/login" className="btn-outline w-full" onClick={() => setMenuOpen(false)}>
+                      Log in
+                    </Link>
+                  </>
+                )}
               </li>
             </ul>
           </motion.nav>
@@ -216,7 +283,11 @@ export function Landing() {
       <main className="mx-auto max-w-6xl px-4 sm:px-6">
         {/* Hero */}
         <section className="grid gap-10 border-b border-line py-12 sm:py-16 lg:grid-cols-[1.05fr_1fr] lg:gap-14">
-          <div>
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: [0.22, 0.61, 0.36, 1] }}
+          >
             <p className="eyebrow">Waste pickup — Dhaka</p>
             <h1 className="mt-4 text-[42px] leading-[1.02] font-extrabold text-balance sm:text-6xl">
               Schedule a pickup. We weigh it at your door.
@@ -240,21 +311,28 @@ export function Landing() {
                 : "Hubs across Dhaka"}
               {"  "}·{"  "}Sat–Thu collection
             </p>
-          </div>
+          </motion.div>
 
-          <div className="border border-line bg-surface">
+          <motion.div
+            initial={{ opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.12, ease: [0.22, 0.61, 0.36, 1] }}
+            className="border border-line bg-surface"
+          >
             <div className="grid-pattern-paper p-4 sm:p-6">
               <RouteDiagram />
             </div>
             {stats ? (
               <dl className="grid grid-cols-3 divide-x divide-line border-t border-line">
                 {[
-                  [`${Number(stats.total_waste_kg || 0).toFixed(1)} kg`, "Collected"],
-                  [`${Number(stats.co2_saved_kg || 0).toFixed(1)} kg`, "CO₂ avoided"],
-                  [`${stats.registered_users ?? 0}`, "Households"],
-                ].map(([value, label]) => (
+                  [Number(stats.total_waste_kg || 0), 1, " kg", "Collected"],
+                  [Number(stats.co2_saved_kg || 0), 1, " kg", "CO₂ avoided"],
+                  [Number(stats.registered_users ?? 0), 0, "", "Households"],
+                ].map(([value, decimals, suffix, label]) => (
                   <div key={label} className="px-4 py-4">
-                    <dd className="num text-lg font-semibold text-ink sm:text-xl">{value}</dd>
+                    <dd className="num text-lg font-semibold text-ink sm:text-xl">
+                      <CountUp value={value} decimals={decimals} suffix={suffix} />
+                    </dd>
                     <dt className="mt-0.5 font-mono text-[10px] tracking-[0.1em] text-muted uppercase">
                       {label}
                     </dt>
@@ -278,7 +356,7 @@ export function Landing() {
                 ))}
               </SkeletonRegion>
             )}
-          </div>
+          </motion.div>
         </section>
 
         {/* Stats ledger band */}
@@ -286,16 +364,16 @@ export function Landing() {
           {stats ? (
             <dl className="grid grid-cols-2 border-y border-line lg:grid-cols-4">
               {[
-                [stats.collected_pickups ?? 0, "Pickups collected"],
-                [`${Number(stats.total_waste_kg || 0).toFixed(1)} kg`, "Waste diverted"],
-                [`${Number(stats.co2_saved_kg || 0).toFixed(1)} kg`, "CO₂ emissions avoided"],
-                [stats.green_points_issued ?? 0, "Points issued"],
-              ].map(([value, label], i) => (
+                [Number(stats.collected_pickups ?? 0), 0, "", "Pickups collected"],
+                [Number(stats.total_waste_kg || 0), 1, " kg", "Waste diverted"],
+                [Number(stats.co2_saved_kg || 0), 1, " kg", "CO₂ emissions avoided"],
+                [Number(stats.green_points_issued ?? 0), 0, "", "Points issued"],
+              ].map(([value, decimals, suffix, label], i) => (
                 <div
                   key={label}
                   className={`border-line px-4 py-5 sm:px-6 ${i % 2 === 0 ? "border-r" : ""} ${i < 2 ? "border-b lg:border-b-0" : ""} ${i < 3 ? "lg:border-r" : ""}`}
                 >
-                  <dd className="num text-3xl font-semibold text-ink">{value}</dd>
+                  <dd className="num text-3xl font-semibold text-ink"><CountUp value={value} decimals={decimals} suffix={suffix} /></dd>
                   <dt className="mt-1.5 font-mono text-[11px] tracking-[0.1em] text-muted uppercase">
                     {label}
                   </dt>
@@ -309,37 +387,99 @@ export function Landing() {
           )}
         </section>
 
-        {/* 01 How it works */}
+        {/* 01 How it works — step flow with drawn arrows, same route
+            language as the hero journey: home -> weigh-in -> hub -> voucher */}
         <section id="how" className="scroll-mt-24 border-t border-line py-14">
           <SectionHead no="01" title="How it works" />
-          <ol className="grid gap-px border border-line bg-line md:grid-cols-3">
+          <ol className="grid items-stretch gap-3 lg:grid-cols-[1fr_auto_1fr_auto_1fr_auto_1fr] lg:gap-0">
             {[
               {
                 icon: "package",
-                title: "Book and sort",
+                title: "Schedule a pickup",
                 body: "Pick a category, estimate the weight, give your address. Keep plastic, paper, glass and metal in separate bags if you can.",
               },
               {
                 icon: "location",
-                title: "We collect and weigh",
-                body: "A verified recycler accepts the job and comes to your door. The actual weight is recorded in front of you — that weight sets your points.",
+                title: "We come and weigh",
+                body: "A verified recycler accepts the job and weighs the bags at your door, in front of you. That actual weight sets your points.",
               },
               {
                 icon: "trophy",
-                title: "Points, then vouchers",
-                body: "Points land in your wallet as soon as the pickup is marked collected. Every 500 points can be redeemed for a voucher code.",
+                title: "Points credited",
+                body: "Points land in your wallet as soon as the pickup is marked collected, at the category rate per kilogram.",
+              },
+              {
+                icon: "check",
+                title: "Redeem a voucher",
+                body: "Every 500 points can be redeemed from your dashboard for a voucher code. Your wallet keeps the full history.",
               },
             ].map((step, i) => (
-              <li key={step.title} className="bg-surface p-6">
-                <div className="flex items-center justify-between">
-                  <span className="text-primary">
-                    <Ic n={step.icon} s={26} />
-                  </span>
-                  <span className="num text-sm font-semibold text-accent">0{i + 1}</span>
-                </div>
-                <h3 className="mt-5 text-xl font-bold text-ink">{step.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-muted">{step.body}</p>
-              </li>
+              <Fragment key={step.title}>
+                <motion.li
+                  key={step.title}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, margin: "-60px" }}
+                  transition={{ delay: i * 0.14, duration: 0.4, ease: "easeOut" }}
+                  className="border border-line bg-surface p-6 transition-colors hover:border-ink/35"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="flex h-11 w-11 items-center justify-center border border-line bg-canvas text-primary">
+                      <Ic n={step.icon} s={22} />
+                    </span>
+                    <span className="num text-sm font-semibold text-accent">
+                      Step {String(i + 1).padStart(2, "0")}
+                    </span>
+                  </div>
+                  <h3 className="mt-5 text-xl font-bold text-ink">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{step.body}</p>
+                </motion.li>
+                {i < 3 && (
+                  <li key={`arrow-${i}`} aria-hidden="true" className="flex items-center justify-center">
+                    {/* desktop: horizontal drawn arrow */}
+                    <svg viewBox="0 0 56 24" className="hidden h-6 w-14 lg:block" fill="none">
+                      <motion.path
+                        d="M2 12 H44"
+                        stroke="#e4572e"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeDasharray="1 6"
+                        initial={{ pathLength: 0, opacity: 0 }}
+                        whileInView={{ pathLength: 1, opacity: 1 }}
+                        viewport={{ once: true, margin: "-60px" }}
+                        transition={{ delay: 0.25 + i * 0.14, duration: 0.45, ease: "easeOut" }}
+                      />
+                      <motion.path
+                        d="M38 5 L47 12 L38 19"
+                        stroke="#e4572e"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        fill="none"
+                        initial={{ opacity: 0, x: -6 }}
+                        whileInView={{ opacity: 1, x: 0 }}
+                        viewport={{ once: true, margin: "-60px" }}
+                        transition={{ delay: 0.55 + i * 0.14, duration: 0.3, ease: "easeOut" }}
+                      />
+                    </svg>
+                    {/* mobile: downward arrow */}
+                    <svg viewBox="0 0 24 40" className="h-10 w-6 lg:hidden" fill="none" aria-hidden="true">
+                      <motion.path
+                        d="M12 2 V30"
+                        stroke="#e4572e"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeDasharray="1 6"
+                        initial={{ pathLength: 0, opacity: 0 }}
+                        whileInView={{ pathLength: 1, opacity: 1 }}
+                        viewport={{ once: true, margin: "-40px" }}
+                        transition={{ duration: 0.4, ease: "easeOut" }}
+                      />
+                      <path d="M5 24 L12 33 L19 24" stroke="#e4572e" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                    </svg>
+                  </li>
+                )}
+              </Fragment>
             ))}
           </ol>
         </section>
@@ -353,9 +493,9 @@ export function Landing() {
           />
           {categories ? (
             categories.length ? (
-              <div className="grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
+              <Reveal><div className="grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-3">
                 {categories.map((cat) => (
-                  <article key={cat.id} className="flex items-start gap-4 bg-surface p-5">
+                  <article key={cat.id} className="flex items-start gap-4 bg-surface p-5 transition-colors hover:bg-soft/60">
                     <span className="border border-line bg-canvas p-2.5 text-primary">
                       <CategoryIcon name={cat.name} size={26} />
                     </span>
@@ -368,7 +508,7 @@ export function Landing() {
                     </div>
                   </article>
                 ))}
-              </div>
+              </div></Reveal>
             ) : (
               <p className="border border-line bg-surface px-4 py-5 text-sm text-muted">
                 No categories are listed yet.
@@ -407,7 +547,7 @@ export function Landing() {
                 {hubs.map((hub) => (
                   <article
                     key={hub.id}
-                    className="grid gap-1 py-4 sm:grid-cols-[1.2fr_1fr_1fr_auto] sm:items-center sm:gap-4"
+                    className="-mx-4 grid gap-1 px-4 py-4 transition-colors hover:bg-soft/60 sm:-mx-5 sm:grid-cols-[1.2fr_1fr_1fr_auto] sm:items-center sm:gap-4 sm:px-5"
                   >
                     <h3 className="font-display text-[17px] font-bold text-ink">{hub.name}</h3>
                     <p className="text-sm text-muted">{hub.address}</p>
@@ -439,7 +579,7 @@ export function Landing() {
             leaders.length ? (
               <div className="ledger bg-surface px-4 sm:px-5">
                 {leaders.slice(0, 5).map((row) => (
-                  <div key={row.id} className="flex items-center gap-4 py-3.5">
+                  <div key={row.id} className="-mx-4 flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-soft/60 sm:-mx-5 sm:px-5">
                     <span
                       className={`num w-8 text-lg font-semibold ${row.rank === 1 ? "text-accent" : "text-muted"}`}
                     >
@@ -535,14 +675,14 @@ export function Landing() {
                 "When will the recycler come?",
                 "After a recycler accepts your request, you can chat in the app to fix a time. Collection runs Saturday to Thursday, matching hub hours.",
               ],
-            ].map(([q, a]) => (
-              <details key={q} className="group py-1">
-                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-2 font-display text-[17px] font-bold text-ink [&::-webkit-details-marker]:hidden">
-                  {q}
-                  <span className="num text-accent transition-transform group-open:rotate-45">+</span>
-                </summary>
-                <p className="max-w-3xl pb-4 text-sm leading-relaxed text-muted">{a}</p>
-              </details>
+            ].map(([q, a], i) => (
+              <FaqItem
+                key={q}
+                q={q}
+                a={a}
+                open={openFaq === i}
+                onToggle={() => setOpenFaq(openFaq === i ? -1 : i)}
+              />
             ))}
           </div>
         </section>
