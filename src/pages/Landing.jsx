@@ -7,7 +7,7 @@ import { CategoryIcon, RouteDiagram } from "../components/ui/Visuals";
 import { SkeletonBlock, SkeletonRegion, SkeletonRows, SkeletonStats } from "../components/ui/Skeleton";
 import { useAuthContext } from "../hooks/useAuthContext";
 import apiClient from "../services/api-client";
-import { asList } from "../services/api-utils";
+import { asList, dedupeCategories } from "../services/api-utils";
 import { Footer } from "./Landing/Footer";
 
 const NAV_LINKS = [
@@ -29,7 +29,7 @@ function useLandingData() {
         .then((res) => active && setData((d) => ({ ...d, [key]: pick(res.data) })))
         .catch(() => active && setFailed((f) => ({ ...f, [key]: true })));
     load("stats", "/stats/");
-    load("categories", "/waste-categories/", asList);
+    load("categories", "/waste-categories/", (d) => dedupeCategories(asList(d)));
     load("hubs", "/hubs/", asList);
     load("leaders", "/rewards/leaderboard/", asList);
     return () => {

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Ic } from "../../components/ui/Icons";
 import { PageHeader } from "../../components/ui/PageHeader";
 import authApiClient from "../../services/auth-api-client";
-import { asList } from "../../services/api-utils";
+import { asList, dedupeCategories } from "../../services/api-utils";
 import { CategoryIcon } from "../../components/ui/Visuals";
 import { SkeletonBlock, SkeletonRegion } from "../../components/ui/Skeleton";
 
@@ -29,7 +29,7 @@ export function Pickup() {
   useEffect(() => {
     authApiClient
       .get("/waste-categories/")
-      .then((res) => setCategories(asList(res.data)))
+      .then((res) => setCategories(dedupeCategories(asList(res.data))))
       .catch((err) => console.error("Error fetching categories:", err))
       .finally(() => setLoadingCategories(false));
   }, []);
