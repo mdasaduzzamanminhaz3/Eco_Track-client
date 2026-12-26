@@ -1,21 +1,18 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuthContext } from "../hooks/useAuthContext";
 import { Logo } from "../components/ui/Logo";
+import { PageSkeleton } from "../components/ui/Skeleton";
 
 export default function ProtectedRoute() {
   const { authTokens, loading } = useAuthContext();
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4">
-        <Logo />
-        <span
-          className="mt-6 h-10 w-10 animate-spin rounded-full border-[3px] border-accent-soft border-t-primary"
-          aria-hidden="true"
-        />
-        <p className="mt-4 text-sm font-medium text-muted" role="status">
-          Checking authentication…
-        </p>
+      <div className="min-h-screen bg-canvas">
+        <header className="flex h-[68px] items-center border-b border-line px-4 sm:px-6">
+          <Logo />
+        </header>
+        <PageSkeleton label="Checking your sign-in" />
       </div>
     );
   }

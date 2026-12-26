@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useAuthContext } from "../hooks/useAuthContext";
@@ -11,7 +11,11 @@ import { MapView } from "./dashboard/MapView";
 import { Leaderboard } from "./dashboard/Leaderboard";
 import { Chat } from "./dashboard/Chat";
 import { Notifs } from "./dashboard/Notifs";
-import { Sidebar } from "./dashboard/Sidebar";
+import { BottomBar, Sidebar } from "./dashboard/Sidebar";
+import { initialsOf } from "../components/ui/user-utils";
+import { PageSkeleton } from "../components/ui/Skeleton";
+import authApiClient from "../services/auth-api-client";
+import { asList } from "../services/api-utils";
 import { Profile } from "./dashboard/Profile";
 import { RecyclerHistory } from "./dashboard/RecyclerHistory";
 import RecyclerOverview from "./dashboard/RecyclerOverview";
@@ -36,6 +40,21 @@ export default function Dashboard({ initialPage = null }) {
   const navigate = useNavigate();
   const [page, setPage] = useState(initialPage);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    if (!user) return undefined;
+    let active = true;
+    authApiClient
+      .get("notifications/")
+      .then((res) => {
+        if (active) setUnreadCount(asList(res.data).filter((n) => !n.is_read).length);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [user, page]);
 
   const isRecycler = user?.role?.toLowerCase() === "recycler";
 
@@ -56,15 +75,11 @@ export default function Dashboard({ initialPage = null }) {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4">
-        <Logo />
-        <span
-          className="mt-6 h-10 w-10 animate-spin rounded-full border-[3px] border-accent-soft border-t-primary"
-          aria-hidden="true"
-        />
-        <p className="mt-4 text-sm font-medium text-muted" role="status">
-          Loading EcoTrack…
-        </p>
+      <div className="min-h-screen bg-canvas">
+        <header className="flex h-[68px] items-center border-b border-line px-4 sm:px-6">
+          <Logo />
+        </header>
+        <PageSkeleton label="Loading your dashboard" />
       </div>
     );
   }
@@ -105,7 +120,7 @@ export default function Dashboard({ initialPage = null }) {
 
       <div className="lg:pl-60">
         {/* Top bar */}
-        <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface/85 px-4 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-20 flex h-[68px] items-center gap-3 border-b border-line bg-canvas px-4 sm:px-6">
           <button
             type="button"
             className="icon-btn lg:hidden"
@@ -118,15 +133,45 @@ export default function Dashboard({ initialPage = null }) {
           <span className="lg:hidden">
             <Logo compact />
           </span>
-          <h1 className="text-[15px] font-bold tracking-tight sm:text-base">
-            {PAGE_TITLES[effectivePage] || "Dashboard"}
-          </h1>
+          <p className="flex min-w-0 items-baseline gap-2">
+            <span className="hidden font-mono text-[11px] tracking-[0.12em] text-muted uppercase sm:block">
+              EcoTrack /
+            </span>
+            <span className="truncate font-display text-[17px] font-extrabold text-ink">
+              {PAGE_TITLES[effectivePage] || "Dashboard"}
+            </span>
+          </p>
           <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              className="icon-btn relative"
+              aria-label={
+                unreadCount
+                  ? `Notifications, ${unreadCount} unread`
+                  : "Notifications"
+              }
+              onClick={() => setPage("notifications")}
+            >
+              <Ic n="bell" s={18} />
+              {unreadCount > 0 && (
+                <span className="num absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-[4px] bg-accent px-1 text-[11px] font-semibold text-white">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </button>
             <ThemeToggle />
+            <button
+              type="button"
+              onClick={() => setPage("profile")}
+              aria-label="Your profile"
+              className="hidden h-11 w-11 cursor-pointer items-center justify-center rounded-md bg-primary font-display text-[13px] font-extrabold text-on-primary sm:flex"
+            >
+              {initialsOf(user)}
+            </button>
           </div>
         </header>
 
-        <main>
+        <main className="pb-24 lg:pb-0">
           <AnimatePresence mode="wait">
             <motion.div
               key={effectivePage}
@@ -156,6 +201,13 @@ export default function Dashboard({ initialPage = null }) {
           </AnimatePresence>
         </main>
       </div>
+
+      <BottomBar
+        page={effectivePage}
+        setPage={setPage}
+        user={user}
+        unreadCount={unreadCount}
+      />
     </div>
   );
 }

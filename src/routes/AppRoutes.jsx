@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router-dom";
 import { Landing } from "../pages/Landing";
 import ProtectedRoute from "./ProtectedRoute";
 import { Logo } from "../components/ui/Logo";
+import { PageSkeleton } from "../components/ui/Skeleton";
 
 // Route-level code splitting: auth + dashboard (incl. Leaflet) load on demand.
 const Login = lazy(() => import("../pages/Login").then((m) => ({ default: m.Login })));
@@ -19,15 +20,11 @@ const NotFound = lazy(() => import("../pages/NotFound"));
 
 function PageFallback() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4">
-      <Logo />
-      <span
-        className="mt-6 h-10 w-10 animate-spin rounded-full border-[3px] border-accent-soft border-t-primary"
-        aria-hidden="true"
-      />
-      <p className="mt-4 text-sm font-medium text-muted" role="status">
-        Loading…
-      </p>
+    <div className="min-h-screen bg-canvas">
+      <header className="flex h-[68px] items-center border-b border-line px-4 sm:px-6">
+        <Logo />
+      </header>
+      <PageSkeleton label="Loading page" />
     </div>
   );
 }
