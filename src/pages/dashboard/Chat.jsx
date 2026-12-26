@@ -4,6 +4,7 @@ import { Ic } from "../../components/ui/Icons";
 import authApiClient from "../../services/auth-api-client";
 import { asList, getStoredTokens } from "../../services/api-utils";
 import { WS_BASE_URL } from "../../services/api-config";
+import { SkeletonBlock, SkeletonRegion } from "../../components/ui/Skeleton";
 
 function partnerOf(room, realUserId) {
   const isCustomer = String(room.user?.id || room.user) === String(realUserId);
@@ -25,6 +26,8 @@ export function Chat({ activePickupId = null }) {
   const [isPartnerTyping, setIsPartnerTyping] = useState(false);
   const [realUserId, setRealUserId] = useState(null);
   const [showConversation, setShowConversation] = useState(Boolean(activePickupId));
+  const [loadingRooms, setLoadingRooms] = useState(true);
+  const [loadingMsgs, setLoadingMsgs] = useState(false);
   const ws = useRef(null);
   const bottomRef = useRef(null);
   const typingTimeoutRef = useRef(null);
@@ -44,6 +47,8 @@ export function Chat({ activePickupId = null }) {
         setSelectedRoom((current) => current || activePickupId || activeChats[0]?.id || null);
       } catch (err) {
         console.error("Error initializing chat data:", err);
+      } finally {
+        setLoadingRooms(false);
       }
     };
     initChatData();
@@ -66,6 +71,7 @@ export function Chat({ activePickupId = null }) {
     if (!selectedRoom || !realUserId) return;
 
     const fetchMessages = async () => {
+      setLoadingMsgs(true);
       try {
         const res = await authApiClient.get(`pickups/${selectedRoom}/messages/`);
         setMsgs(
@@ -86,6 +92,8 @@ export function Chat({ activePickupId = null }) {
       } catch (err) {
         console.error("Failed to load history:", err);
         setMsgs([]);
+      } finally {
+        setLoadingMsgs(false);
       }
     };
     fetchMessages();
@@ -160,15 +168,33 @@ export function Chat({ activePickupId = null }) {
   const currentPartner = currentRoom ? partnerOf(currentRoom, realUserId) : null;
 
   return (
-    <div className="mx-auto grid h-[calc(100dvh-4rem)] max-w-6xl gap-4 p-4 sm:p-6 lg:grid-cols-[300px_1fr] lg:p-7">
+    <div className="mx-auto grid h-[calc(100dvh-68px-60px)] max-w-6xl gap-4 p-4 sm:p-6 lg:h-[calc(100dvh-68px)] lg:grid-cols-[300px_1fr] lg:p-7">
       {/* Conversation list */}
       <section
         className={`card min-h-0 flex-col overflow-hidden ${showConversation ? "hidden lg:flex" : "flex"}`}
         aria-label="Conversations"
       >
-        <h2 className="border-b border-line px-5 py-4 font-semibold text-ink">Messages</h2>
+        <div className="border-b border-line px-5 py-4">
+          <p className="eyebrow-muted">Pickup chat</p>
+          <h2 className="mt-1 text-[19px] font-extrabold text-ink">Messages</h2>
+        </div>
         <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto">
-          {uniqueRooms.map((room) => {
+          {loadingRooms && (
+            <li>
+              <SkeletonRegion label="Loading conversations" className="divide-y divide-line">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+                    <SkeletonBlock className="h-10 w-10 shrink-0" />
+                    <div className="flex-1">
+                      <SkeletonBlock className="h-3.5 w-28" />
+                      <SkeletonBlock className="mt-1.5 h-3 w-36" />
+                    </div>
+                  </div>
+                ))}
+              </SkeletonRegion>
+            </li>
+          )}
+          {!loadingRooms && uniqueRooms.map((room) => {
             const { isCustomer, name, email } = partnerOf(room, realUserId);
             const active = String(selectedRoom) === String(room.id);
             return (
@@ -177,11 +203,11 @@ export function Chat({ activePickupId = null }) {
                   type="button"
                   onClick={() => openRoom(room.id)}
                   aria-current={active ? "true" : undefined}
-                  className={`flex w-full cursor-pointer items-center gap-3 px-4 py-3.5 text-left transition-colors ${
-                    active ? "bg-accent-soft/70" : "hover:bg-soft"
+                  className={`relative flex min-h-16 w-full cursor-pointer items-center gap-3 px-4 py-3.5 text-left transition-colors ${
+                    active ? "bg-accent-soft" : "hover:bg-soft"
                   }`}
                 >
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent to-primary text-sm font-bold text-white">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary font-display text-sm font-extrabold text-on-primary">
                     {isCustomer ? "R" : "C"}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -192,9 +218,9 @@ export function Chat({ activePickupId = null }) {
               </li>
             );
           })}
-          {uniqueRooms.length === 0 && (
-            <li className="px-5 py-10 text-center text-sm text-muted">
-              No active chats yet. Chats open once a pickup is accepted.
+          {!loadingRooms && uniqueRooms.length === 0 && (
+            <li className="px-5 py-8 text-sm leading-relaxed text-muted">
+              No chats yet. A chat opens here once a recycler accepts a pickup.
             </li>
           )}
         </ul>
@@ -212,15 +238,12 @@ export function Chat({ activePickupId = null }) {
                 type="button"
                 onClick={() => setShowConversation(false)}
                 aria-label="Back to conversations"
-                className="icon-btn h-9 w-9 lg:hidden"
+                className="icon-btn lg:hidden"
               >
                 <Ic n="chevron-left" s={17} />
               </button>
-              <span className="relative shrink-0">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-accent to-primary font-bold text-white">
-                  {currentPartner.name[0]?.toUpperCase() || "P"}
-                </span>
-                <span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-surface bg-accent" />
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-primary font-display font-extrabold text-on-primary">
+                {currentPartner.name[0]?.toUpperCase() || "P"}
               </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-ink">{currentPartner.name}</p>
@@ -231,7 +254,15 @@ export function Chat({ activePickupId = null }) {
             </div>
 
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 sm:p-5">
-              {msgs.map((m) => (
+              {loadingMsgs && (
+                <SkeletonRegion label="Loading messages" className="space-y-3">
+                  <SkeletonBlock className="h-10 w-3/5" />
+                  <SkeletonBlock className="ml-auto h-10 w-1/2" />
+                  <SkeletonBlock className="h-10 w-2/5" />
+                  <SkeletonBlock className="ml-auto h-10 w-3/5" />
+                </SkeletonRegion>
+              )}
+              {!loadingMsgs && msgs.map((m) => (
                 <motion.div
                   key={m.id}
                   initial={{ opacity: 0, y: 6 }}
@@ -243,14 +274,14 @@ export function Chat({ activePickupId = null }) {
                     <p
                       className={`px-3.5 py-2.5 text-sm break-words ${
                         m.from === "me"
-                          ? "rounded-2xl rounded-br-md bg-primary text-white"
-                          : "rounded-2xl rounded-bl-md bg-soft text-ink"
+                          ? "rounded-md rounded-br-[2px] bg-primary text-on-primary"
+                          : "rounded-md rounded-bl-[2px] border border-line bg-surface text-ink"
                       }`}
                     >
                       {m.text}
                     </p>
                     <p
-                      className={`mt-1 text-[10px] text-muted ${m.from === "me" ? "text-right" : ""}`}
+                      className={`num mt-1 text-[10px] text-muted ${m.from === "me" ? "text-right" : ""}`}
                     >
                       {m.time}
                     </p>
@@ -267,15 +298,8 @@ export function Chat({ activePickupId = null }) {
                     className="flex justify-start"
                     aria-label="Partner is typing"
                   >
-                    <span className="flex items-center gap-1 rounded-2xl rounded-bl-md bg-soft px-3.5 py-3">
-                      {[0, 1, 2].map((index) => (
-                        <motion.span
-                          key={index}
-                          animate={{ y: [0, -4, 0] }}
-                          transition={{ duration: 0.6, repeat: Infinity, delay: index * 0.15 }}
-                          className="h-1.5 w-1.5 rounded-full bg-muted"
-                        />
-                      ))}
+                    <span className="rounded-md rounded-bl-[2px] border border-line bg-surface px-3.5 py-2.5 font-mono text-[11px] tracking-[0.08em] text-muted uppercase">
+                      Typing…
                     </span>
                   </motion.div>
                 )}
@@ -302,17 +326,19 @@ export function Chat({ activePickupId = null }) {
                 aria-label="Send message"
                 className="btn-primary shrink-0 px-4"
               >
-                <Ic n="send" s={16} c="#fff" />
+                <Ic n="send" s={16} />
               </button>
             </div>
           </>
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
+            <span className="flex h-12 w-12 items-center justify-center rounded-md border border-line bg-soft text-primary">
               <Ic n="chat" s={22} />
             </span>
-            <p className="mt-3 max-w-xs text-sm text-muted">
-              Select an active pickup request to start talking.
+            <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">
+              {loadingRooms
+                ? "Loading your conversations…"
+                : "Pick a conversation on the left. Chats are tied to accepted pickups."}
             </p>
           </div>
         )}

@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import authApiClient from "../../services/auth-api-client";
 import { asList } from "../../services/api-utils";
 import Pill from "../../pages/dashboard/Pill";
+import { SkeletonRows } from "../ui/Skeleton";
 
 const PAGE_SIZE = 4;
 
@@ -49,7 +50,7 @@ const Pickups = () => {
       className="card p-5"
       aria-label="Recent pickup requests"
     >
-      <h3 className="mb-2 font-semibold text-ink">Recent pickup requests</h3>
+      <h3 className="mb-2 text-[17px] font-bold text-ink">Recent pickups</h3>
       {cancelError && (
         <div className="alert-error mb-3" role="alert">
           {cancelError}
@@ -57,9 +58,7 @@ const Pickups = () => {
       )}
 
       {loading ? (
-        <p className="py-6 text-center text-sm text-muted" role="status">
-          Loading pickups…
-        </p>
+        <SkeletonRows rows={4} label="Loading your pickups" />
       ) : displayed.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted">
           No pickup requests yet. Create your first one from “New pickup”.
@@ -88,7 +87,7 @@ const Pickups = () => {
                         type="button"
                         disabled={cancellingId === p.id}
                         onClick={() => handleCancel(p.id)}
-                        className="cursor-pointer text-[12px] font-bold text-red-600 hover:underline disabled:opacity-60 dark:text-red-400"
+                        className="cursor-pointer text-[12px] font-bold text-danger hover:underline disabled:opacity-60"
                       >
                         {cancellingId === p.id ? "Cancelling…" : "Confirm cancel"}
                       </button>
@@ -104,7 +103,7 @@ const Pickups = () => {
                     <button
                       type="button"
                       onClick={() => setConfirmId(p.id)}
-                      className="cursor-pointer text-[12px] font-semibold text-muted hover:text-red-600 hover:underline dark:hover:text-red-400"
+                      className="cursor-pointer text-[12px] font-semibold text-muted hover:text-danger hover:underline"
                     >
                       Cancel
                     </button>
@@ -121,7 +120,7 @@ const Pickups = () => {
             <button
               type="button"
               onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
-              className="cursor-pointer text-[13px] font-semibold text-primary hover:underline dark:text-accent"
+              className="cursor-pointer text-[13px] font-semibold text-primary underline underline-offset-4 hover:text-accent"
             >
               View more
             </button>
@@ -130,7 +129,7 @@ const Pickups = () => {
             <button
               type="button"
               onClick={() => setVisibleCount(PAGE_SIZE)}
-              className="cursor-pointer text-[13px] font-semibold text-primary hover:underline dark:text-accent"
+              className="cursor-pointer text-[13px] font-semibold text-primary underline underline-offset-4 hover:text-accent"
             >
               Show less
             </button>

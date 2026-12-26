@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import authApiClient from "../../services/auth-api-client";
 import { asList } from "../../services/api-utils";
 import { PageHeader } from "../../components/ui/PageHeader";
+import { SkeletonCards } from "../../components/ui/Skeleton";
 import { Ic } from "../../components/ui/Icons";
 
 const formatRelativeTime = (dateString) => {
@@ -98,13 +99,14 @@ const RecyclerOverview = ({ user }) => {
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-7">
       <PageHeader
+        eyebrow="Recycler account"
         title="Collection jobs"
-        subtitle="Manage and view available waste pickup requests."
+        subtitle="Pending pickups near your hub. Address and phone unlock after you accept."
       />
 
       {isUnverified && (
         <div className="card mb-4 p-6 text-center" role="status">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-md border border-line bg-amber-soft text-amber">
             <Ic n="shield" s={22} />
           </span>
           <h2 className="mt-3 font-bold text-ink">Recycler approval pending</h2>
@@ -122,7 +124,7 @@ const RecyclerOverview = ({ user }) => {
           className={
             notice.type === "error"
               ? "alert-error mb-4"
-              : "mb-4 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm font-medium text-primary dark:text-accent"
+              : "mb-4 flex items-center gap-2 rounded-md border border-line bg-success-soft px-4 py-3 text-sm font-medium text-ink"
           }
         >
           {notice.type === "success" && <Ic n="check" s={16} />}
@@ -131,9 +133,7 @@ const RecyclerOverview = ({ user }) => {
       )}
 
       {isUnverified ? null : loading ? (
-        <div className="card p-10 text-center text-sm text-muted" role="status">
-          Loading pickup requests…
-        </div>
+        <SkeletonCards cards={6} label="Loading collection jobs" />
       ) : error ? (
         <div className="card p-10 text-center">
           <p className="text-sm text-danger" role="alert">
@@ -144,20 +144,15 @@ const RecyclerOverview = ({ user }) => {
           </button>
         </div>
       ) : pendingJobs.length === 0 ? (
-        <div className="rounded-2xl border-2 border-dashed border-line bg-surface px-6 py-14 text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
-            <Ic n="package" s={22} />
-          </span>
-          <p className="mt-3 text-sm font-medium text-muted">
-            No active pickup requests available right now.
-          </p>
-        </div>
+        <p className="border border-line bg-surface px-4 py-5 text-sm text-muted">
+          No pending pickups right now. New requests near your hub will appear here.
+        </p>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {pendingJobs.map((job) => (
-            <article key={job.id} className="card flex flex-col p-5 transition-shadow hover:shadow-md">
+            <article key={job.id} className="card flex flex-col p-5">
               <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="rounded-md bg-accent-soft px-2.5 py-1 text-[11px] font-bold tracking-wide text-primary uppercase dark:text-accent">
+                <span className="badge">
                   {job.category_detail?.name || "General waste"}
                 </span>
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-muted">
@@ -173,8 +168,8 @@ const RecyclerOverview = ({ user }) => {
                 <span className="break-words">{job.pickup_address || "No address provided"}</span>
               </p>
               {job.estimated_weight ? (
-                <p className="mt-2 text-[13px] font-medium text-ink">
-                  Est. weight: {job.estimated_weight} kg
+                <p className="num mt-2 text-[13px] font-medium text-ink">
+                  Est. {job.estimated_weight} kg
                 </p>
               ) : null}
 

@@ -10,12 +10,12 @@ export function Overview({ setPage }) {
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-7">
       <PageHeader
-        title="Your"
-        accent="eco impact"
-        subtitle="A live look at the waste you've diverted and the CO₂ you've avoided."
+        eyebrow="Household account"
+        title="Overview"
+        subtitle="Your collected weight, points balance and recent pickups."
         action={
           <button type="button" onClick={() => setPage("pickup")} className="btn-primary">
-            <Ic n="plus" s={15} c="#fff" /> New pickup
+            <Ic n="plus" s={15} /> New pickup
           </button>
         }
       />

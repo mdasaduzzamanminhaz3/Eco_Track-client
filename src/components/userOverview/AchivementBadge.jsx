@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Ic } from "../ui/Icons";
 import authApiClient from "../../services/auth-api-client";
 import { asList } from "../../services/api-utils";
+import { SkeletonBlock, SkeletonRegion } from "../ui/Skeleton";
 
 // Badges unlock from real account activity: completed pickups and
 // lifetime Green Points from the wallet.
@@ -17,6 +18,7 @@ const BADGES = [
 
 const AchivementBadge = () => {
   const [stats, setStats] = useState({ collected: 0, totalPoints: 0 });
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -27,6 +29,7 @@ const AchivementBadge = () => {
       if (!active) return;
       const wallet = walletRes.status === "fulfilled" ? walletRes.value.data : null;
       const pickupsData = pickupsRes.status === "fulfilled" ? pickupsRes.value.data : null;
+      setLoaded(true);
       setStats({
         totalPoints: wallet?.total_points || 0,
         collected:
@@ -48,7 +51,18 @@ const AchivementBadge = () => {
       className="card p-5"
       aria-label="Achievement badges"
     >
-      <h3 className="mb-4 font-semibold text-ink">Achievement badges</h3>
+      <h3 className="mb-4 text-[17px] font-bold text-ink">Milestones</h3>
+      {!loaded ? (
+        <SkeletonRegion label="Loading milestones" className="grid grid-cols-3 gap-4">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="flex flex-col items-center gap-2">
+              <SkeletonBlock className="h-12 w-12" />
+              <SkeletonBlock className="h-3 w-12" />
+              <SkeletonBlock className="h-2.5 w-10" />
+            </div>
+          ))}
+        </SkeletonRegion>
+      ) : (
       <div className="grid grid-cols-3 gap-4">
         {BADGES.map((badge) => {
           const unlocked = badge.test(stats);
@@ -59,9 +73,9 @@ const AchivementBadge = () => {
               title={unlocked ? `${badge.name} unlocked` : `Unlock at ${badge.requirement}`}
             >
               <span
-                className={`flex h-12 w-12 items-center justify-center rounded-full border-2 ${
+                className={`flex h-12 w-12 items-center justify-center rounded-md border ${
                   unlocked
-                    ? "border-accent/50 bg-accent-soft text-primary dark:text-accent"
+                    ? "border-accent bg-accent-soft text-accent"
                     : "border-line bg-soft text-muted"
                 }`}
               >
@@ -75,6 +89,7 @@ const AchivementBadge = () => {
           );
         })}
       </div>
+      )}
     </motion.section>
   );
 };

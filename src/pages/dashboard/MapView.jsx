@@ -6,13 +6,14 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { useTheme } from "../../hooks/useTheme";
 import apiClient from "../../services/api-client";
 import { asList } from "../../services/api-utils";
+import { SkeletonBlock, SkeletonRegion } from "../../components/ui/Skeleton";
 
 // Custom marker (avoids Leaflet's default icon path issue in bundlers).
 const createCustomIcon = (color, isUser = false) =>
   new L.DivIcon({
     html: `
       <div style="display:flex;flex-direction:column;align-items:center;transform:translate(-50%,-100%);">
-        <div style="padding:2px 8px;border-radius:6px;font-size:10px;font-weight:600;margin-bottom:3px;background:${isUser ? color : "#fff"};color:${isUser ? "#fff" : color};border:1px solid ${color};white-space:nowrap;box-shadow:0 2px 4px rgba(0,0,0,0.2);">
+        <div style="padding:2px 8px;border-radius:4px;font-size:10px;font-weight:600;margin-bottom:3px;background:${isUser ? color : "#fff"};color:${isUser ? "#fff" : color};border:1px solid ${color};white-space:nowrap;">
           ${isUser ? "You" : "Hub"}
         </div>
         <svg width="${isUser ? 28 : 22}" height="${isUser ? 28 : 22}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -104,37 +105,48 @@ export function MapView() {
 
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-7">
-      <PageHeader title="Map" subtitle="Find verified recyclers near your location." />
+      <PageHeader eyebrow="Recycling hubs" title="Hub map" subtitle="Hubs that accept sorted waste, with opening hours." />
 
       <div className="grid gap-4 lg:h-[520px] lg:grid-cols-[280px_1fr]">
         {/* Hub list */}
         <section className="card order-2 flex min-h-0 flex-col overflow-hidden lg:order-1" aria-label="Recycling hubs">
           <div className="border-b border-line p-3">
-            <label className="flex items-center gap-2 rounded-xl bg-soft px-3 py-2.5 text-muted">
+            <label className="flex min-h-11 items-center gap-2 rounded-md border border-line bg-canvas px-3 py-2.5 text-muted focus-within:border-primary">
               <Ic n="search" s={15} />
-              <span className="sr-only">Search recyclers</span>
+              <span className="sr-only">Search hubs</span>
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search recyclers…"
+                placeholder="Search hub, area or category…"
                 className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none placeholder:text-muted/70"
               />
             </label>
           </div>
-          <ul className="max-h-64 flex-1 space-y-2 overflow-y-auto p-3 lg:max-h-none">
-            {filtered.map((hub) => (
+          <ul className="max-h-64 flex-1 divide-y divide-line overflow-y-auto lg:max-h-none">
+            {loading && (
+              <li>
+                <SkeletonRegion label="Loading hubs" className="divide-y divide-line">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <div key={i} className="px-4 py-3.5">
+                      <SkeletonBlock className="h-4 w-32" />
+                      <SkeletonBlock className="mt-2 h-3 w-44" />
+                      <SkeletonBlock className="mt-1.5 h-3 w-36" />
+                    </div>
+                  ))}
+                </SkeletonRegion>
+              </li>
+            )}
+            {!loading && filtered.map((hub) => (
               <li key={hub.id}>
                 <button
                   type="button"
                   onClick={() => focusHub(hub)}
                   aria-pressed={selected === hub.id}
-                  className={`w-full cursor-pointer rounded-xl border p-3.5 text-left transition-colors ${
-                    selected === hub.id
-                      ? "border-accent/50 bg-accent-soft"
-                      : "border-line bg-surface hover:bg-soft"
+                  className={`relative min-h-16 w-full cursor-pointer px-4 py-3.5 text-left transition-colors ${
+                    selected === hub.id ? "bg-accent-soft" : "hover:bg-soft"
                   }`}
                 >
-                  <span className="block text-sm font-semibold text-ink">{hub.name}</span>
+                  <span className="block font-display text-[15px] font-bold text-ink">{hub.name}</span>
                   <span className="mt-1 flex items-center gap-2 text-xs text-muted">
                     <span className="inline-flex items-center gap-1">
                       <Ic n="location" s={12} /> {hub.address || "Dhaka"}
@@ -142,25 +154,20 @@ export function MapView() {
                         ` · ${distanceKm(userLocation, hub).toFixed(1)} km`}
                     </span>
                   </span>
-                  <span className="mt-1 block text-xs font-medium text-primary dark:text-accent">
+                  <span className="mt-1 block text-xs font-medium text-muted">
                     Accepts: {hub.accepted_categories || "All types"}
                   </span>
                 </button>
               </li>
             ))}
-            {loading && (
-              <li className="py-6 text-center text-sm text-muted" role="status">
-                Loading hubs…
-              </li>
-            )}
             {!loading && filtered.length === 0 && (
-              <li className="py-6 text-center text-sm text-muted">No hubs match your search.</li>
+              <li className="px-4 py-6 text-sm text-muted">No hubs match your search.</li>
             )}
           </ul>
         </section>
 
         {/* Map */}
-        <div className="relative order-1 h-[380px] overflow-hidden rounded-2xl border border-line sm:h-[440px] lg:order-2 lg:h-auto">
+        <div className="relative order-1 h-[380px] overflow-hidden rounded-[10px] border border-line sm:h-[440px] lg:order-2 lg:h-auto">
           <MapContainer center={mapCenter} zoom={zoomLevel} className="h-full w-full" zoomControl={false}>
             <TileLayer
               url={
@@ -172,7 +179,7 @@ export function MapView() {
             />
             <ChangeView center={mapCenter} zoom={zoomLevel} />
             {userLocation && (
-              <Marker position={[userLocation.lat, userLocation.lng]} icon={createCustomIcon("#059669", true)}>
+              <Marker position={[userLocation.lat, userLocation.lng]} icon={createCustomIcon("#e4572e", true)}>
                 <Popup>
                   <span className="font-semibold">You are here</span>
                 </Popup>
@@ -182,7 +189,7 @@ export function MapView() {
               <Marker
                 key={hub.id}
                 position={[Number(hub.latitude), Number(hub.longitude)]}
-                icon={createCustomIcon("#059669", false)}
+                icon={createCustomIcon("#1e4d3b", false)}
                 eventHandlers={{ click: () => setSelected(hub.id) }}
               >
                 <Popup>

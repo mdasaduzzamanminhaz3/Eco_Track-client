@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Ic } from "../ui/Icons";
 import authApiClient from "../../services/auth-api-client";
+import { SkeletonBlock, SkeletonRegion } from "../ui/Skeleton";
 
 const REDEEM_COST = 500;
 
@@ -9,13 +10,15 @@ const RedeemCard = () => {
   const [wallet, setWallet] = useState(null);
   const [redeeming, setRedeeming] = useState(false);
   const [notice, setNotice] = useState(null);
+  const [loaded, setLoaded] = useState(false);
 
   const loadWallet = useCallback(
     () =>
       authApiClient
         .get("rewards/my-wallet/")
         .then((res) => setWallet(res.data))
-        .catch((err) => console.error("Failed to fetch wallet:", err)),
+        .catch((err) => console.error("Failed to fetch wallet:", err))
+        .finally(() => setLoaded(true)),
     [],
   );
 
@@ -57,11 +60,19 @@ const RedeemCard = () => {
       className="card p-5"
       aria-label="Redeem Green Points"
     >
-      <h3 className="font-semibold text-ink">Redeem Green Points</h3>
-      <p className="mt-1 text-[13px] leading-relaxed text-muted">
-        Balance: <span className="font-bold text-ink">{balance.toLocaleString()} pts</span>.
-        One reward voucher costs {REDEEM_COST} pts.
-      </p>
+      <h3 className="text-[17px] font-bold text-ink">Redeem points</h3>
+      {loaded ? (
+        <p className="mt-1 text-[13px] leading-relaxed text-muted">
+          Balance:{" "}
+          <span className="num font-semibold text-ink">{balance.toLocaleString()} pts</span>.
+          One voucher costs {REDEEM_COST} pts.
+        </p>
+      ) : (
+        <SkeletonRegion label="Loading points balance" className="mt-2">
+          <SkeletonBlock className="h-4 w-48" />
+          <SkeletonBlock className="mt-4 h-11 w-full" />
+        </SkeletonRegion>
+      )}
 
       {notice && (
         <div
@@ -69,7 +80,7 @@ const RedeemCard = () => {
           className={
             notice.type === "error"
               ? "alert-error mt-3"
-              : "mt-3 flex items-start gap-2 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-3 text-[13px] font-semibold break-words text-primary dark:text-accent"
+              : "mt-3 flex items-start gap-2 rounded-md border border-line bg-success-soft px-3.5 py-3 text-[13px] font-semibold break-words text-ink"
           }
         >
           {notice.type === "success" && <Ic n="trophy" s={15} />}
@@ -80,7 +91,7 @@ const RedeemCard = () => {
       <button
         type="button"
         onClick={handleRedeem}
-        disabled={!canRedeem || redeeming}
+        disabled={!loaded || !canRedeem || redeeming}
         className="btn-primary mt-4 w-full py-2.5"
       >
         {redeeming

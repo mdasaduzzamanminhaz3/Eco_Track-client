@@ -1,21 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { animate, motion, useSpring, useTransform } from "framer-motion";
+import { motion } from "framer-motion";
 import authApiClient from "../../services/auth-api-client";
 import { asList } from "../../services/api-utils";
 import AreaChart from "../../components/charts/AreaChart";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Ic } from "../../components/ui/Icons";
 import Pill from "./Pill";
-
-function AnimatedCounter({ to }) {
-  const count = useSpring(0, { damping: 20, stiffness: 100 });
-  useEffect(() => {
-    const controls = animate(0, to, { duration: 0.8, onUpdate: (v) => count.set(v) });
-    return () => controls.stop();
-  }, [to, count]);
-  const rounded = useTransform(count, (latest) => Math.round(latest));
-  return <motion.span>{rounded}</motion.span>;
-}
+import { SkeletonRows, SkeletonStats } from "../../components/ui/Skeleton";
 
 export function RecyclerHistory() {
   const [history, setHistory] = useState([]);
@@ -133,22 +124,28 @@ export function RecyclerHistory() {
   if (loading) {
     return (
       <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-7">
-        <div className="card p-10 text-center text-sm text-muted" role="status">
-          Loading history…
+        <PageHeader
+          eyebrow="Recycler account"
+          title="History"
+          subtitle="Your accepted jobs and collected weight."
+        />
+        <SkeletonStats cells={4} label="Loading your history numbers" />
+        <div className="mt-6">
+          <SkeletonRows rows={5} label="Loading your jobs" />
         </div>
       </div>
     );
   }
 
   const summary = [
-    { l: "Accepted", v: accepted.length, cls: "text-sky-600 dark:text-sky-400" },
-    { l: "Pending", v: pending.length, cls: "text-amber-600 dark:text-amber-400" },
-    { l: "Collected", v: collected.length, cls: "text-primary dark:text-accent" },
+    { l: "Accepted", v: accepted.length, cls: "text-ink" },
+    { l: "Pending", v: pending.length, cls: "text-amber" },
+    { l: "Collected", v: collected.length, cls: "text-success" },
   ];
 
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-7">
-      <PageHeader title="History" subtitle="Your collections, earnings and active jobs." />
+      <PageHeader eyebrow="Recycler account" title="History" subtitle="Your accepted jobs and collected weight." />
 
       {notice && (
         <div
@@ -156,7 +153,7 @@ export function RecyclerHistory() {
           className={
             notice.type === "error"
               ? "alert-error mb-4"
-              : "mb-4 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm font-medium text-primary dark:text-accent"
+              : "mb-4 flex items-center gap-2 rounded-md border border-line bg-success-soft px-4 py-3 text-sm font-medium text-ink"
           }
         >
           {notice.type === "success" && <Ic n="check" s={16} />}
@@ -164,12 +161,14 @@ export function RecyclerHistory() {
         </div>
       )}
 
-      <div className="mb-4 grid grid-cols-3 gap-3 sm:gap-4">
-        {summary.map((item) => (
-          <div key={item.l} className="card p-4 text-center sm:p-5">
-            <p className="text-xs font-medium text-muted sm:text-[13px]">{item.l}</p>
-            <p className={`mt-1.5 text-2xl font-extrabold tracking-tight ${item.cls}`}>
-              <AnimatedCounter to={item.v} />
+      <div className="mb-4 grid grid-cols-3 border border-line bg-surface">
+        {summary.map((item, i) => (
+          <div key={item.l} className={`p-4 sm:p-5 ${i < 2 ? "border-r border-line" : ""}`}>
+            <p className="font-mono text-[10px] font-medium tracking-[0.1em] text-muted uppercase">
+              {item.l}
+            </p>
+            <p className={`num mt-1.5 text-[26px] leading-none font-semibold ${item.cls}`}>
+              {item.v}
             </p>
           </div>
         ))}
@@ -178,7 +177,7 @@ export function RecyclerHistory() {
       <div className="mb-4 grid gap-4 lg:grid-cols-2">
         {chartData.length > 0 && (
           <section className="card min-w-0 p-5" aria-label="Collection trend">
-            <h3 className="mb-4 font-semibold text-ink">
+            <h3 className="mb-4 text-[17px] font-bold text-ink">
               Collection trend{" "}
               <span className="text-sm font-medium text-muted">({totalWeight.toFixed(1)} kg total)</span>
             </h3>
@@ -187,7 +186,7 @@ export function RecyclerHistory() {
         )}
 
         <section className="card p-5" aria-label="Category distribution">
-          <h3 className="font-semibold text-ink">Category distribution</h3>
+          <h3 className="text-[17px] font-bold text-ink">Collected by category</h3>
           {Object.keys(categoryStats).length === 0 ? (
             <p className="mt-4 text-sm text-muted">No collected data available yet.</p>
           ) : (
@@ -198,11 +197,11 @@ export function RecyclerHistory() {
                   <div key={cat}>
                     <div className="mb-1 flex justify-between text-[13px]">
                       <span className="text-ink">{cat}</span>
-                      <span className="font-semibold text-ink">{weight.toFixed(1)} kg</span>
+                      <span className="num font-semibold text-ink">{weight.toFixed(1)} kg</span>
                     </div>
-                    <div className="h-2 overflow-hidden rounded-full bg-soft">
+                    <div className="h-2 overflow-hidden rounded-[2px] bg-soft">
                       <motion.div
-                        className="h-full rounded-full bg-gradient-to-r from-primary to-accent"
+                        className="h-full bg-primary"
                         initial={{ width: 0 }}
                         animate={{ width: `${percentage}%` }}
                         transition={{ duration: 0.7, ease: "easeOut" }}
@@ -217,7 +216,7 @@ export function RecyclerHistory() {
       </div>
 
       <section aria-label="Active requests">
-        <h3 className="mb-3 font-semibold text-ink">Active requests (to collect)</h3>
+        <h3 className="mb-3 text-[17px] font-bold text-ink">Accepted — to collect</h3>
         {accepted.length === 0 ? (
           <div className="card p-6 text-center text-sm text-muted">
             No active accepted pickups. Accept a job from Collection jobs to get started.

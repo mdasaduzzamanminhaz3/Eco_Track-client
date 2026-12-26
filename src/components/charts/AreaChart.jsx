@@ -1,48 +1,66 @@
+/* Flat bar chart: pine bars, today's bar in signal orange, mono labels.
+   (File name kept from v1; the old area chart is gone.) */
 function AreaChart({ data = [], labels = [] }) {
   const W = 500;
-  const H = 160;
-  const px = 28;
-  const py = 16;
-  const E = "#10B981";
+  const H = 176;
+  const px = 12;
+  const top = 22;
+  const bottom = 24;
   const safeData = data.map((v) => (Number.isFinite(v) ? v : 0));
-  const max = Math.max(...safeData, 1) * 1.1;
-  const pts = safeData.map((v, i) => [
-    px + (i / (safeData.length - 1 || 1)) * (W - px * 2),
-    H - py - (v / max) * (H - py * 2),
-  ]);
-  if (pts.length === 0) return null;
-  const lineD = "M " + pts.map(([x, y]) => `${x} ${y}`).join(" L ");
-  const areaD = `M ${pts[0][0]} ${H - py} L ${pts.map(([x, y]) => `${x} ${y}`).join(" L ")} L ${pts[pts.length - 1][0]} ${H - py} Z`;
+  if (safeData.length === 0) return null;
+  const max = Math.max(...safeData, 1);
+  const slot = (W - px * 2) / safeData.length;
+  const barW = Math.min(44, slot * 0.58);
+  const todayIdx = (new Date().getDay() + 6) % 7;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-40 w-full" role="img" aria-label="Weekly points chart">
-      <defs>
-        <linearGradient id="eco-area" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={E} stopOpacity="0.28" />
-          <stop offset="100%" stopColor={E} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {[0, 0.25, 0.5, 0.75, 1].map((v) => {
-        const y = py + v * (H - py * 2);
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-44 w-full" role="img" aria-label="Points earned per day this week">
+      {[0, 0.5, 1].map((v) => {
+        const y = top + v * (H - top - bottom);
         return (
-          <line key={v} x1={px} y1={y} x2={W - px} y2={y} stroke="var(--line)" strokeDasharray="4 4" />
+          <line key={v} x1={px} y1={y} x2={W - px} y2={y} stroke="var(--line)" strokeWidth="1" />
         );
       })}
-      {labels.map((l, i) => {
-        const x = px + (i / (labels.length - 1 || 1)) * (W - px * 2);
+      {safeData.map((v, i) => {
+        const h = (v / max) * (H - top - bottom);
+        const x = px + slot * i + (slot - barW) / 2;
+        const y = H - bottom - h;
         return (
-          <text key={`${l}-${i}`} x={x} y={H - 2} fill="var(--muted)" fontSize="10" textAnchor="middle">
-            {l}
-          </text>
+          <g key={i}>
+            <rect
+              x={x}
+              y={y}
+              width={barW}
+              height={Math.max(h, v > 0 ? 3 : 0)}
+              fill={i === todayIdx ? "var(--accent)" : "var(--primary)"}
+            >
+              <title>{`${labels[i] || ""}: ${v} points`}</title>
+            </rect>
+            {v > 0 && (
+              <text
+                x={x + barW / 2}
+                y={y - 6}
+                fill="var(--ink)"
+                fontSize="11"
+                fontFamily="IBM Plex Mono, monospace"
+                textAnchor="middle"
+              >
+                {v}
+              </text>
+            )}
+            <text
+              x={x + barW / 2}
+              y={H - 6}
+              fill={i === todayIdx ? "var(--accent)" : "var(--muted)"}
+              fontSize="11"
+              fontFamily="IBM Plex Mono, monospace"
+              textAnchor="middle"
+            >
+              {(labels[i] || "").toUpperCase()}
+            </text>
+          </g>
         );
       })}
-      <path d={areaD} fill="url(#eco-area)" />
-      <path d={lineD} fill="none" stroke={E} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-      {pts.map(([x, y], i) => (
-        <circle key={i} cx={x} cy={y} r="4" fill={E} stroke="var(--surface)" strokeWidth="2">
-          <title>{`${labels[i] || ""}: ${safeData[i]}`}</title>
-        </circle>
-      ))}
     </svg>
   );
 }

@@ -94,7 +94,7 @@ export function Profile({ user }) {
           className={
             notice.type === "error"
               ? "alert-error mb-4"
-              : "mb-4 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm font-medium text-primary dark:text-accent"
+              : "mb-4 flex items-center gap-2 rounded-md border border-line bg-success-soft px-4 py-3 text-sm font-medium text-ink"
           }
         >
           {notice.type === "success" && <Ic n="check" s={16} />}
@@ -105,7 +105,7 @@ export function Profile({ user }) {
       <div className="grid items-start gap-4 md:grid-cols-[240px_1fr]">
         {/* Avatar card */}
         <section className="card flex flex-col items-center gap-3 p-6 text-center" aria-label="Account summary">
-          <span className="flex h-20 w-20 items-center justify-center rounded-full bg-accent-soft text-2xl font-extrabold text-primary dark:text-accent">
+          <span className="flex h-20 w-20 items-center justify-center rounded-md bg-primary font-display text-2xl font-extrabold text-on-primary">
             {initials}
           </span>
           <div>
@@ -133,7 +133,7 @@ export function Profile({ user }) {
             <img
               src={user.profile.profile_pic}
               alt="Profile"
-              className="h-16 w-16 rounded-full object-cover"
+              className="h-20 w-20 rounded-md border border-line object-cover"
             />
           )}
         </section>

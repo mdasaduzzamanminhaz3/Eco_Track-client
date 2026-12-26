@@ -4,6 +4,8 @@ import { Ic } from "../../components/ui/Icons";
 import { PageHeader } from "../../components/ui/PageHeader";
 import authApiClient from "../../services/auth-api-client";
 import { asList } from "../../services/api-utils";
+import { CategoryIcon } from "../../components/ui/Visuals";
+import { SkeletonBlock, SkeletonRegion } from "../../components/ui/Skeleton";
 
 const STEPS = ["Category", "Details", "Location", "Review"];
 
@@ -139,11 +141,11 @@ export function Pickup() {
           transition={{ duration: 0.3, ease: "easeOut" }}
           className="card w-full max-w-sm p-8 text-center"
         >
-          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-md border border-line bg-success-soft text-success">
             <Ic n="check" s={26} />
           </span>
-          <h2 className="mt-4 text-xl font-bold text-ink">Request submitted!</h2>
-          <p className="mt-1.5 text-sm text-muted">A recycler near you will accept shortly.</p>
+          <h2 className="mt-4 text-xl font-extrabold text-ink">Pickup booked</h2>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted">A verified recycler can now accept this job. You will get a notification, then you can chat about timing.</p>
           <button
             type="button"
             onClick={() => {
@@ -163,7 +165,7 @@ export function Pickup() {
 
   return (
     <div className="mx-auto max-w-6xl p-4 sm:p-6 lg:p-7">
-      <PageHeader title="New pickup" subtitle="Schedule a waste collection in a few steps." />
+      <PageHeader eyebrow="Household account" title="New pickup" subtitle="Category, weight, address. Points are paid on the actual weight at your door." />
 
       <div className="max-w-xl">
         {/* Stepper */}
@@ -176,19 +178,19 @@ export function Pickup() {
                 <div className="flex flex-col items-center gap-1.5">
                   <span
                     aria-current={state === "current" ? "step" : undefined}
-                    className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-[13px] font-bold ${
+                    className={`num flex h-9 w-9 items-center justify-center rounded-md border text-[13px] font-semibold ${
                       state === "done"
-                        ? "border-primary bg-primary text-white"
+                        ? "border-primary bg-primary text-on-primary"
                         : state === "current"
-                          ? "border-accent bg-accent-soft text-primary dark:text-accent"
+                          ? "border-accent bg-accent text-white"
                           : "border-line bg-surface text-muted"
                     }`}
                   >
-                    {state === "done" ? <Ic n="check" s={14} c="#fff" /> : n}
+                    {state === "done" ? <Ic n="check" s={14} /> : n}
                   </span>
                   <span
                     className={`text-[11px] font-medium whitespace-nowrap ${
-                      state === "current" ? "text-primary dark:text-accent" : "text-muted"
+                      state === "current" ? "font-semibold text-ink" : "text-muted"
                     }`}
                   >
                     {name}
@@ -196,7 +198,7 @@ export function Pickup() {
                 </div>
                 {i < STEPS.length - 1 && (
                   <span
-                    className={`mx-2 mt-4 h-0.5 flex-1 rounded ${step > n ? "bg-primary" : "bg-line"}`}
+                    className={`mx-2 mt-[18px] h-0.5 flex-1 ${step > n ? "bg-accent" : "bg-line"}`}
                     aria-hidden="true"
                   />
                 )}
@@ -221,11 +223,20 @@ export function Pickup() {
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="card p-5 sm:p-6"
             >
-              <h3 className="mb-4 font-semibold text-ink">What are you recycling?</h3>
+              <h3 className="mb-4 text-[17px] font-bold text-ink">What are you recycling?</h3>
               {loadingCategories ? (
-                <p className="py-8 text-center text-sm text-muted" role="status">
-                  Loading categories…
-                </p>
+                <SkeletonRegion
+                  label="Loading categories"
+                  className="mb-5 grid grid-cols-2 gap-3 min-[420px]:grid-cols-3"
+                >
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className="border border-line p-4">
+                      <SkeletonBlock className="mx-auto h-8 w-8" />
+                      <SkeletonBlock className="mx-auto mt-3 h-3.5 w-16" />
+                      <SkeletonBlock className="mx-auto mt-1.5 h-3 w-20" />
+                    </div>
+                  ))}
+                </SkeletonRegion>
               ) : categories.length === 0 ? (
                 <p className="py-8 text-center text-sm text-muted">
                   No waste categories available right now.
@@ -240,21 +251,24 @@ export function Pickup() {
                         type="button"
                         aria-pressed={selected}
                         onClick={() => setCat(item.id)}
-                        className={`cursor-pointer rounded-2xl border p-4 text-center transition-colors ${
+                        className={`min-h-24 cursor-pointer rounded-md border p-4 text-center transition-colors ${
                           selected
                             ? "border-accent bg-accent-soft"
-                            : "border-line bg-surface hover:bg-soft"
+                            : "border-line bg-surface hover:border-ink/40"
                         }`}
                       >
-                        <span className="text-xl" aria-hidden="true">
-                          {item.icon || "♻️"}
+                        <span className={`flex justify-center ${selected ? "text-accent" : "text-primary"}`}>
+                          <CategoryIcon name={item.name} size={30} />
                         </span>
                         <span
-                          className={`mt-1.5 block text-[13px] font-medium ${
-                            selected ? "text-primary dark:text-accent" : "text-muted"
+                          className={`mt-2 block text-[13px] font-semibold ${
+                            selected ? "text-ink" : "text-muted"
                           }`}
                         >
                           {item.name}
+                        </span>
+                        <span className="num mt-0.5 block text-[11px] text-muted">
+                          {item.points_multiplier} pts/kg
                         </span>
                       </button>
                     );
@@ -339,7 +353,7 @@ export function Pickup() {
                 type="button"
                 onClick={handleUseCurrentLocation}
                 disabled={locating}
-                className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-accent/40 bg-accent-soft px-4 py-3 text-sm font-semibold text-primary transition-opacity disabled:opacity-60 dark:text-accent"
+                className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-md border border-line bg-soft px-4 py-3 text-sm font-semibold text-ink transition-colors hover:border-ink/40 disabled:opacity-60"
               >
                 <Ic n="location" s={16} />
                 {locating ? "Finding your location…" : "Use current location"}
@@ -406,7 +420,7 @@ export function Pickup() {
                   </div>
                 ))}
               </dl>
-              <p className="mt-4 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-4 py-3 text-sm font-medium text-primary dark:text-accent">
+              <p className="mt-4 flex items-center gap-2 rounded-md border border-line bg-soft px-4 py-3 text-sm font-medium text-ink">
                 <Ic n="trophy" s={16} />
                 You'll earn approximately +{estimatedPoints.toFixed(0)} Green Points
               </p>

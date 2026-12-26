@@ -4,6 +4,7 @@ import authApiClient from "../../services/auth-api-client";
 import { asList } from "../../services/api-utils";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { Ic } from "../../components/ui/Icons";
+import { SkeletonRows } from "../../components/ui/Skeleton";
 
 const TYPE_ICONS = {
   NEW_REQUEST: "package",
@@ -109,7 +110,8 @@ export function Notifs({ setPage }) {
     <div className="mx-auto max-w-3xl p-4 sm:p-6 lg:p-7">
       <PageHeader
         title="Notifications"
-        subtitle={`${unreadCount} unread`}
+        eyebrow="Account"
+        subtitle={loading ? "Loading…" : `${unreadCount} unread`}
         action={
           <button
             type="button"
@@ -123,25 +125,20 @@ export function Notifs({ setPage }) {
       />
 
       {loading ? (
-        <div className="card p-10 text-center text-sm text-muted" role="status">
-          Loading notifications…
-        </div>
+        <SkeletonRows rows={6} label="Loading notifications" />
       ) : notifications.length === 0 ? (
-        <div className="card p-10 text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
-            <Ic n="bell" s={22} />
-          </span>
-          <p className="mt-3 text-sm text-muted">No new notifications.</p>
-        </div>
+        <p className="border border-line bg-surface px-4 py-5 text-sm text-muted">
+          Nothing here yet. Pickup updates and messages will show up in this list.
+        </p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="ledger bg-surface px-4 sm:px-5">
           {notifications.map((n, i) => (
             <motion.li
               key={n.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: Math.min(i, 8) * 0.05, duration: 0.3, ease: "easeOut" }}
-              className={`card flex cursor-pointer gap-3.5 p-4 transition-shadow hover:shadow-md sm:p-5 ${!n.is_read ? "border-accent/40" : ""}`}
+              className={`relative flex min-h-16 cursor-pointer gap-3.5 py-4 transition-colors hover:bg-soft/60 ${!n.is_read ? "before:absolute before:inset-y-0 before:-left-4 before:w-[3px] before:bg-accent sm:before:-left-5" : ""}`}
               onClick={() => openNotification(n)}
               role="button"
               tabIndex={0}
@@ -153,16 +150,16 @@ export function Notifs({ setPage }) {
               }}
               aria-label={`${n.title}. ${n.is_read ? "" : "Unread. "}Activate to open.`}
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-primary dark:text-accent">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-line bg-canvas text-primary">
                 <Ic n={TYPE_ICONS[n.notification_type] || "bell"} s={18} />
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between gap-3">
                   <p className="text-sm font-semibold break-words text-ink">{n.title}</p>
                   <span className="flex shrink-0 items-center gap-2">
-                    <span className="text-[11px] whitespace-nowrap text-muted">{formatTime(n)}</span>
+                    <span className="num text-[11px] whitespace-nowrap text-muted">{formatTime(n)}</span>
                     {!n.is_read && (
-                      <span className="h-2 w-2 rounded-full bg-accent" aria-label="Unread" />
+                      <span className="h-2 w-2 rounded-[2px] bg-accent" aria-label="Unread" />
                     )}
                   </span>
                 </div>

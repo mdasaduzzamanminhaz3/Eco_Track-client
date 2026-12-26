@@ -5,7 +5,7 @@
 
 /* EcoTrack v2 — warm paper, ink, deep pine, signal orange.
    Reference class: civic service / dispatch board, not SaaS template.
-   Flat surfaces, hairline borders, small radii, no gradients/glass/glow. */
+   Flat surfaces, hairline borders, small radii, flat only. */
 :root {
   --canvas: #f6f3ec;
   --surface: #fffdf7;

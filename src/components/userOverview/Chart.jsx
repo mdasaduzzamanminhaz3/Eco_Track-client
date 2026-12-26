@@ -3,16 +3,19 @@ import { motion } from "framer-motion";
 import AreaChart from "../charts/AreaChart";
 import Gauge from "../charts/Gauge";
 import authApiClient from "../../services/auth-api-client";
+import { SkeletonRegion } from "../ui/Skeleton";
 
 const Chart = () => {
   const chartLabels = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
   const [wallet, setWallet] = useState(null);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     authApiClient
       .get("rewards/my-wallet/")
       .then((res) => setWallet(res.data))
-      .catch((err) => console.error("Failed to fetch wallet data:", err));
+      .catch((err) => console.error("Failed to fetch wallet data:", err))
+      .finally(() => setLoaded(true));
   }, []);
 
   const getWeeklyData = () => {
@@ -44,14 +47,20 @@ const Chart = () => {
       >
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
-            <h3 className="font-semibold text-ink">Weekly Green Points</h3>
-            <p className="mt-0.5 text-xs text-muted">Points earned per day from verified pickups</p>
+            <h3 className="text-[17px] font-bold text-ink">Points by day</h3>
+            <p className="mt-0.5 text-xs text-muted">From collected pickups, by weekday</p>
           </div>
-          <span className="shrink-0 rounded-lg bg-soft px-2.5 py-1 text-xs font-medium text-muted">
-            This week
-          </span>
+          <span className="badge shrink-0">This week</span>
         </div>
-        <AreaChart data={getWeeklyData()} labels={chartLabels} />
+        {loaded ? (
+          <AreaChart data={getWeeklyData()} labels={chartLabels} />
+        ) : (
+          <SkeletonRegion label="Loading points chart" className="flex h-44 items-end gap-3 px-2">
+            {[40, 65, 30, 80, 55, 90, 45].map((h, i) => (
+              <div key={i} className="skeleton flex-1" style={{ height: `${h}%` }} aria-hidden="true" />
+            ))}
+          </SkeletonRegion>
+        )}
       </motion.section>
 
       <motion.section
@@ -61,20 +70,20 @@ const Chart = () => {
         className="card flex flex-col p-5"
         aria-label="Sustainability score"
       >
-        <h3 className="font-semibold text-ink">Sustainability score</h3>
+        <h3 className="text-[17px] font-bold text-ink">Points progress</h3>
         <div className="flex flex-1 items-center justify-center py-2">
           <Gauge pct={scorePct} />
         </div>
         <div>
           <div className="mb-1.5 flex justify-between text-xs">
-            <span className="text-muted">Next: Forest Guardian</span>
-            <span className="font-semibold text-primary dark:text-accent">
+            <span className="text-muted">Toward 1,000 lifetime points</span>
+            <span className="num font-semibold text-ink">
               {Math.min(totalPoints, levelTarget)}/{levelTarget}
             </span>
           </div>
-          <div className="h-1.5 overflow-hidden rounded-full bg-soft">
+          <div className="h-2 overflow-hidden rounded-[2px] bg-soft">
             <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-primary to-accent"
+              className="h-full bg-accent"
               initial={{ width: 0 }}
               animate={{ width: `${scorePct}%` }}
               transition={{ duration: 0.9, ease: "easeOut" }}
